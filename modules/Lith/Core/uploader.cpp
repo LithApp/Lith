@@ -343,9 +343,6 @@ void Uploader::upload(const QString& path) {
 }
 
 void Uploader::uploadBinary(QImage data) {
-    if (Lith::settingsGet()->uploaderBackendGet() == QStringLiteral("imgur") && data.size().width() > 2500) {
-        data = data.scaled(data.size() / 2.0);
-    }
     QByteArray arr;
     QBuffer buffer(&arr);
     buffer.open(QIODevice::WriteOnly);
