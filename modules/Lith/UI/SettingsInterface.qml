@@ -66,7 +66,9 @@ QQC2.ScrollView {
         Lith.settings.bufferListAlphabeticalSorting = bufferListAlphabeticalSortingCheckbox.checked
         Lith.settings.enableNotifications = enableNotificationsCheckbox.checked
         Lith.settings.uiMargins = uiMarginsSpinbox.value
-        Lith.settings.uploaderBackend = uploaderBackendRadioList.currentIndex === 1 ? "ftp" : "imgur"
+        Lith.settings.uploaderBackend = uploaderBackendRadioList.currentIndex === 1 ? "ftp"
+                                      : uploaderBackendRadioList.currentIndex === 2 ? "http"
+                                      : "imgur"
         Lith.settings.ftpHost = ftpHostInput.text
         Lith.settings.ftpPort = ftpPortSpinBox.value
         Lith.settings.ftpSecurity = ftpSecurityRadioList.currentIndex
@@ -77,6 +79,10 @@ QQC2.ScrollView {
         }
         Lith.settings.ftpDirectory = ftpDirectoryInput.text
         Lith.settings.ftpPublicUrl = ftpPublicUrlInput.text
+        Lith.settings.httpUploadUrl = httpUploadUrlInput.text
+        Lith.settings.httpUploadMethod = httpUploadMethodRadioList.currentIndex
+        Lith.settings.httpUploadFieldName = httpUploadFieldNameInput.text
+        Lith.settings.httpUploadPublicUrl = httpUploadPublicUrlInput.text
     }
     function restore() {
         shortenLongUrlsCheckbox.checked = Lith.settings.shortenLongUrls
@@ -122,7 +128,9 @@ QQC2.ScrollView {
         bufferListAlphabeticalSortingCheckbox.checked = Lith.settings.bufferListAlphabeticalSorting
         enableNotificationsCheckbox.checked = Lith.settings.enableNotifications
         uiMarginsSpinbox.value = Lith.settings.uiMargins
-        uploaderBackendRadioList.currentIndex = Lith.settings.uploaderBackend === "ftp" ? 1 : 0
+        uploaderBackendRadioList.currentIndex = Lith.settings.uploaderBackend === "ftp" ? 1
+                                              : Lith.settings.uploaderBackend === "http" ? 2
+                                              : 0
         ftpHostInput.text = Lith.settings.ftpHost
         ftpPortSpinBox.value = Lith.settings.ftpPort
         ftpSecurityRadioList.currentIndex = Lith.settings.ftpSecurity
@@ -131,6 +139,10 @@ QQC2.ScrollView {
         ftpPasswordInput.text = ""
         ftpDirectoryInput.text = Lith.settings.ftpDirectory
         ftpPublicUrlInput.text = Lith.settings.ftpPublicUrl
+        httpUploadUrlInput.text = Lith.settings.httpUploadUrl
+        httpUploadMethodRadioList.currentIndex = Lith.settings.httpUploadMethod
+        httpUploadFieldNameInput.text = Lith.settings.httpUploadFieldName
+        httpUploadPublicUrlInput.text = Lith.settings.httpUploadPublicUrl
     }
 
     FontDialog {
@@ -547,8 +559,10 @@ QQC2.ScrollView {
             Fields.RadioList {
                 id: uploaderBackendRadioList
                 summary: qsTr("Upload images to")
-                model: [qsTr("Imgur", "image upload service"), qsTr("FTP server", "image upload service")]
-                currentIndex: Lith.settings.uploaderBackend === "ftp" ? 1 : 0
+                model: [qsTr("Imgur", "image upload service"), qsTr("FTP server", "image upload service"), qsTr("HTTP server (PUT/POST)", "image upload service")]
+                currentIndex: Lith.settings.uploaderBackend === "ftp" ? 1
+                            : Lith.settings.uploaderBackend === "http" ? 2
+                            : 0
             }
 
             Fields.String {
@@ -611,6 +625,38 @@ QQC2.ScrollView {
                 summary: qsTr("Public URL")
                 details: qsTr("Where the remote directory is served from, e.g. https://example.com/images/")
                 text: Lith.settings.ftpPublicUrl
+            }
+
+            Fields.String {
+                id: httpUploadUrlInput
+                visible: uploaderBackendRadioList.currentIndex === 2
+                summary: qsTr("Upload URL")
+                details: qsTr("Endpoint accepting PUT or POST; trailing slash appends a generated filename for PUT")
+                text: Lith.settings.httpUploadUrl
+            }
+
+            Fields.RadioList {
+                id: httpUploadMethodRadioList
+                visible: uploaderBackendRadioList.currentIndex === 2
+                summary: qsTr("HTTP method")
+                model: [qsTr("PUT", "http method"), qsTr("POST", "http method")]
+                currentIndex: Lith.settings.httpUploadMethod
+            }
+
+            Fields.String {
+                id: httpUploadFieldNameInput
+                visible: uploaderBackendRadioList.currentIndex === 2 && httpUploadMethodRadioList.currentIndex === 1
+                summary: qsTr("Multipart field name")
+                details: qsTr("Leave empty to send raw file bytes")
+                text: Lith.settings.httpUploadFieldName
+            }
+
+            Fields.String {
+                id: httpUploadPublicUrlInput
+                visible: uploaderBackendRadioList.currentIndex === 2
+                summary: qsTr("Fallback public URL")
+                details: qsTr("Optional base URL if the server does not return a link")
+                text: Lith.settings.httpUploadPublicUrl
             }
 
             ////////////////////////// MULTIMEDIA
