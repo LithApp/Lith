@@ -22,6 +22,8 @@ set(LITH_CORE_SOURCES
     search.h
     settings.cpp
     settings.h
+    ftpclient.cpp
+    ftpclient.h
     uploader.cpp
     uploader.h
     colortheme.cpp
@@ -76,6 +78,7 @@ target_link_libraries(LithCore PRIVATE
     QCoro6::Core
     Qt::Gui
     Qt::Multimedia
+    Qt::Network
     Qt::Qml
     Qt::Quick
     Qt::WebSockets
