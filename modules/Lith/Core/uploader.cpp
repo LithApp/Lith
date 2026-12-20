@@ -55,25 +55,58 @@ QString UploadBackend::joinBaseUrl(const QString& base, const QString& encodedNa
 }
 
 void ImgurUploadBackend::upload(const QByteArray& data, const QString& suffix) {
-    Q_UNUSED(suffix)
     auto* mgr = new QNetworkAccessManager(this);
     QNetworkRequest request(QUrl(QStringLiteral("https://api.imgur.com/3/image")));
-    request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/x-www-form-urlencoded"));
     request.setRawHeader(
         QByteArrayLiteral("Authorization"), QByteArrayLiteral("Client-ID ") + Lith::settingsGet()->imgurApiKeyGet().toUtf8()
     );
 
-    auto* reply = mgr->post(request, data);
+    const auto name = generateFilename(suffix.isEmpty() ? QStringLiteral("png") : suffix);
+    const auto mimeType = QMimeDatabase().mimeTypeForFileNameAndData(name, data).name();
+    auto* multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
+    QHttpPart imagePart;
+    imagePart.setHeader(QNetworkRequest::ContentTypeHeader, mimeType);
+    imagePart.setHeader(QNetworkRequest::ContentDispositionHeader, QStringLiteral("form-data; name=\"image\"; filename=\"%1\"").arg(name));
+    imagePart.setBody(data);
+    multiPart->append(imagePart);
+
+    auto* reply = mgr->post(request, multiPart);
+    multiPart->setParent(reply);
     connect(reply, &QNetworkReply::finished, this, [this, mgr, reply]() {
-        if (reply->isReadable()) {
-            const auto doc = QJsonDocument::fromJson(reply->readAll());
-            if (doc[QStringLiteral("success")].toBool()) {
-                emit success(doc[QStringLiteral("data")][QStringLiteral("link")].toString());
-            } else {
-                emit error(doc[QStringLiteral("data")][QStringLiteral("error")].toString());
-            }
+        const auto body = reply->readAll();
+        const auto doc = QJsonDocument::fromJson(body);
+        if (doc.isObject() && doc[QStringLiteral("success")].toBool()) {
+            emit success(doc[QStringLiteral("data")][QStringLiteral("link")].toString());
         } else {
-            emit error(reply->errorString());
+            const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            QString message;
+            if (statusCode == 429) {
+                message = QStringLiteral("Too many requests — the server is rate limiting uploads, please wait a moment and try again");
+            }
+            if (message.isEmpty() && doc.isObject()) {
+                const auto errVal = doc[QStringLiteral("data")][QStringLiteral("error")];
+                if (errVal.isString()) {
+                    message = errVal.toString();
+                } else if (errVal.isObject()) {
+                    message = errVal.toObject().value(QStringLiteral("message")).toString();
+                }
+            }
+            if (message.isEmpty() && reply->error() != QNetworkReply::NoError) {
+                message = reply->errorString();
+            }
+            if (message.isEmpty()) {
+                const auto trimmedBody = QString::fromUtf8(body).trimmed().left(200);
+                if (statusCode != 0 && !trimmedBody.isEmpty()) {
+                    message = QStringLiteral("HTTP %1: %2").arg(statusCode).arg(trimmedBody);
+                } else if (statusCode != 0) {
+                    message = QStringLiteral("HTTP %1").arg(statusCode);
+                } else if (!trimmedBody.isEmpty()) {
+                    message = trimmedBody;
+                } else {
+                    message = QStringLiteral("Unknown error");
+                }
+            }
+            emit error(message);
         }
         reply->deleteLater();
         mgr->deleteLater();
@@ -142,8 +175,7 @@ void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
         QHttpPart filePart;
         filePart.setHeader(QNetworkRequest::ContentTypeHeader, mimeType);
         filePart.setHeader(
-            QNetworkRequest::ContentDispositionHeader,
-            QStringLiteral("form-data; name=\"%1\"; filename=\"%2\"").arg(fieldName, name)
+            QNetworkRequest::ContentDispositionHeader, QStringLiteral("form-data; name=\"%1\"; filename=\"%2\"").arg(fieldName, name)
         );
         filePart.setBody(data);
         multiPart->append(filePart);
@@ -162,11 +194,14 @@ void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto body = reply->readAll();
         if (reply->error() != QNetworkReply::NoError || (statusCode != 0 && (statusCode < 200 || statusCode >= 300))) {
-            emit error(
-                reply->error() != QNetworkReply::NoError
-                    ? reply->errorString()
-                    : QStringLiteral("HTTP upload failed with status %1").arg(statusCode)
-            );
+            if (statusCode == 429) {
+                emit error(QStringLiteral("Too many requests — the server is rate limiting uploads, please wait a moment and try again"));
+            } else {
+                emit error(
+                    reply->error() != QNetworkReply::NoError ? reply->errorString()
+                                                             : QStringLiteral("HTTP upload failed with status %1").arg(statusCode)
+                );
+            }
             reply->deleteLater();
             mgr->deleteLater();
             return;
@@ -191,8 +226,7 @@ void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
             if (doc.isObject()) {
                 const auto obj = doc.object();
                 for (const auto& candidate :
-                     {obj[QStringLiteral("url")].toString(),
-                      obj[QStringLiteral("link")].toString(),
+                     {obj[QStringLiteral("url")].toString(), obj[QStringLiteral("link")].toString(),
                       obj[QStringLiteral("data")][QStringLiteral("link")].toString()}) {
                     if (!candidate.isEmpty()) {
                         resultUrl = candidate;

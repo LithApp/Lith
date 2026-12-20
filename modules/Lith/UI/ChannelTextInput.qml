@@ -181,7 +181,6 @@ TextField {
         function onError(message) {
             console.warn("IMAGE UPLOAD ERROR")
             console.warn(message)
-            Lith.errorString = message
         }
     }
 
