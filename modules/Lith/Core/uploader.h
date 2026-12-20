@@ -46,6 +46,10 @@ signals:
 
 private slots:
     void onFinished(QNetworkReply* reply);
+
+private:
+    bool usesFtp() const;
+    void uploadFtp(const QByteArray& data, const QString& suffix);
 };
 
 #endif  // UPLOADER_H

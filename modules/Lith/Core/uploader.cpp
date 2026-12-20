@@ -27,6 +27,10 @@
 #include <QApplication>
 #include <QAbstractEventDispatcher>
 
+#include <QDateTime>
+#include <QRandomGenerator>
+
+#include "ftpclient.h"
 #include "lith.h"
 
 Uploader::Uploader(QObject* parent)
@@ -77,6 +81,14 @@ void Uploader::upload(const QString& path) {
         return;
     }
 
+    if (usesFtp()) {
+        const auto suffix = QFileInfo(file->fileName()).suffix().toLower();
+        const auto bytes = file->readAll();
+        file->deleteLater();
+        uploadFtp(bytes, suffix);
+        return;
+    }
+
     workingSet(true);
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/application/x-www-form-urlencoded"));
@@ -89,6 +101,16 @@ void Uploader::upload(const QString& path) {
 }
 
 void Uploader::uploadBinary(QImage data) {
+    if (usesFtp()) {
+        QByteArray arr;
+        QBuffer buffer(&arr);
+        buffer.open(QIODevice::WriteOnly);
+        data.save(&buffer, "PNG");
+        buffer.close();
+        uploadFtp(arr, QStringLiteral("png"));
+        return;
+    }
+
     auto url = QUrl(QStringLiteral("https://api.imgur.com/3/image"));
 
     auto* mgr = new QNetworkAccessManager(this);
@@ -127,4 +149,54 @@ void Uploader::onFinished(QNetworkReply* reply) {
         emit error(reply->errorString());
     }
     reply->deleteLater();
+}
+
+bool Uploader::usesFtp() const {
+    return Lith::settingsGet()->uploaderBackendGet() == QStringLiteral("ftp");
+}
+
+void Uploader::uploadFtp(const QByteArray& data, const QString& suffix) {
+    auto* settings = Lith::settingsGet();
+
+    const auto publicUrl = settings->ftpPublicUrlGet().trimmed();
+    if (publicUrl.isEmpty() || !QUrl(publicUrl).isValid()) {
+        emit error(QStringLiteral("The public URL of the FTP server is not set"));
+        return;
+    }
+
+    FtpConfig config;
+    config.host = settings->ftpHostGet().trimmed();
+    config.port = static_cast<quint16>(settings->ftpPortGet());
+    config.security = settings->ftpSecurityGet() == 0 ? FtpConfig::Security::None : FtpConfig::Security::ExplicitTls;
+    config.allowSelfSignedCertificates = settings->ftpAllowSelfSignedCertificatesGet();
+    config.username = settings->ftpUsernameGet();
+    config.password = settings->ftpPasswordGet();
+    config.directory = settings->ftpDirectoryGet().trimmed();
+
+    // random name so the files can't be guessed and don't overwrite each other
+    auto name = QStringLiteral("%1-%2")
+                    .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss")))
+                    .arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'));
+    if (!suffix.isEmpty()) {
+        name += QLatin1Char('.') + suffix;
+    }
+
+    auto base = publicUrl;
+    if (!base.endsWith(QLatin1Char('/'))) {
+        base += QLatin1Char('/');
+    }
+    const auto resultUrl = base + QString::fromLatin1(QUrl::toPercentEncoding(name));
+
+    workingSet(true);
+    auto* client = new FtpClient(this);
+    [](Uploader* self, FtpClient* client, FtpConfig config, QString name, QByteArray data, QString resultUrl) -> QCoro::Task<> {
+        const auto result = co_await client->upload(config, name, data);
+        client->deleteLater();
+        self->workingSet(false);
+        if (result.isEmpty()) {
+            emit self->success(resultUrl);
+        } else {
+            emit self->error(result);
+        }
+    }(this, client, config, name, data, resultUrl);
 }
