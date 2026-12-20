@@ -17,10 +17,6 @@ include(FeatureSummary)
 include(GenerateExportHeader)
 include(cmake/CPM.cmake)
 
-if(NOT CMAKE_CROSSCOMPILING)
-    # Doesn't make sense when running on another device
-    option(LITH_FEATURE_QHOT "Download and build https://github.com/patrickelectric/qhot - a live-reloading tool for UI development." OFF)
-endif()
 option(LITH_FORCE_DOWNLOAD_DEPENDENCIES "Force downloading 3rd party dependencies even if they are installed." OFF)
 option(LITH_FORCE_LOCAL_PACKAGES_ONLY "Completely disable downloading 3rd party dependencies, only the ones from find_package will be used." OFF)
 option(LITH_BUILD_TESTS "While building the application, build tests, too" OFF)
@@ -200,47 +196,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(FILES ${CMAKE_BINARY_DIR}/dist/linux/app.lith.Lith.appdata.xml DESTINATION share/metainfo)
     install(FILES ${CMAKE_SOURCE_DIR}/dist/linux/app.lith.Lith.desktop DESTINATION share/applications)
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/icons/linux/hicolor DESTINATION share/icons)
-endif()
-
-if (LITH_FEATURE_QHOT)
-    CPMAddPackage(
-        NAME qhot
-        GIT_REPOSITORY https://github.com/MartinBriza/qhot.git
-        GIT_TAG 942aa3d6fb1badf8952b4fb127d6881861611771
-        EXCLUDE_FROM_ALL ON
-    )
-    get_property(qhot_BINARY_DIR TARGET qhot PROPERTY BINARY_DIR)
-    get_property(qhot_NAME TARGET qhot PROPERTY NAME)
-
-    add_executable(Lith-qhot EXCLUDE_FROM_ALL)
-    add_dependencies(Lith Lith-qhot)
-    add_dependencies(Lith-qhot qhot LithCore LithStyle LithUI)
-    if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
-        set(qhot_FULL_BINARY_PATH "${CMAKE_BINARY_DIR}/${qhot_NAME}.exe")
-        set_target_properties(Lith-qhot PROPERTIES
-            LINKER_LANGUAGE NONE
-            OUTPUT_NAME Lith-qhot
-            SUFFIX .bat
-        )
-        configure_file(dist/Lith-qhot.bat.in Lith-qhot.bat
-            @ONLY
-            FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-        )
-    else()
-        if (APPLE)
-            set(qhot_FULL_BINARY_PATH "${qhot_BINARY_DIR}/${qhot_NAME}.app/Contents/MacOS/${qhot_NAME}")
-        else()
-            set(qhot_FULL_BINARY_PATH "${qhot_BINARY_DIR}/${qhot_NAME}")
-        endif()
-        set_target_properties(Lith-qhot PROPERTIES
-            LINKER_LANGUAGE NONE
-            OUTPUT_NAME Lith-qhot.sh
-        )
-        configure_file(dist/Lith-qhot.sh.in Lith-qhot.sh
-            @ONLY
-            FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-        )
-    endif()
 endif()
 
 feature_summary(WHAT ALL)

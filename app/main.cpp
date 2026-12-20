@@ -18,17 +18,24 @@
 #include "lith.h"
 #include "windowhelper.h"
 
+#include <memory>
+
 #include <QApplication>
-#include <QQmlApplicationEngine>
-#include <QQmlContext>
-#include <QtQml>
-#include <QQmlEngine>
-#include <QQuickStyle>
+#include <QDirIterator>
+#include <QFileSystemWatcher>
 #include <QFont>
 #include <QFontDatabase>
-#include <QPalette>
-#include <QMetaType>
 #include <QIcon>
+#include <QMetaType>
+#include <QPalette>
+#include <QQmlAbstractUrlInterceptor>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QQuickStyle>
+#include <QTimer>
+#include <QCommandLineParser>
+#include <QCommandLineOption>
 
 #include <QtQml/qqmlextensionplugin.h>
 // NOLINTBEGIN
@@ -42,14 +49,70 @@ Q_IMPORT_PLUGIN(QWasmIntegrationPlugin)
 
 namespace {
     ConstLatin1String c_replayFileOption("replay");
+    ConstLatin1String c_hotReloadOption("hot-reload");
 
     Q_GLOBAL_STATIC(
         QList<QCommandLineOption>, c_options,
         {QCommandLineOption(
-            c_replayFileOption, QStringLiteral("(For debugging) Replay recorded incoming network traffic."), QStringLiteral("path"),
-            QString()
-        )}
+             c_replayFileOption, QStringLiteral("(For debugging) Replay recorded incoming network traffic."), QStringLiteral("path"),
+             QString()
+         ),
+         QCommandLineOption(
+             c_hotReloadOption, QStringLiteral("(For development) Watch and live-reload QML files from modules/Lith/{UI,Style}.")
+         )}
     )
+
+    class HotReloadInterceptor : public QQmlAbstractUrlInterceptor {
+    public:
+        HotReloadInterceptor(const QString& sourceDir, QFileSystemWatcher* watcher)
+            : m_stylePrefix(QDir(sourceDir).filePath(QStringLiteral("modules/Lith/Style/")))
+            , m_uiPrefix(QDir(sourceDir).filePath(QStringLiteral("modules/Lith/UI/")))
+            , m_watcher(watcher) {
+            watchDirectory(m_stylePrefix);
+            watchDirectory(m_uiPrefix);
+        }
+
+        QUrl intercept(const QUrl& path, DataType type) override {
+            Q_UNUSED(type)
+            auto urlStr = path.toString(QUrl::RemoveQuery | QUrl::RemoveFragment);
+            if (urlStr.endsWith(QStringLiteral("qmldir"))) {
+                return path;
+            }
+            if (urlStr.startsWith(QStringLiteral("qrc:/qt/qml/Lith/Style/"))) {
+                urlStr.replace(QStringLiteral("qrc:/qt/qml/Lith/Style/"), m_stylePrefix);
+                if (QFileInfo::exists(urlStr)) {
+                    m_watcher->addPath(urlStr);
+                    return QUrl::fromLocalFile(urlStr);
+                }
+            } else if (urlStr.startsWith(QStringLiteral("qrc:/qt/qml/Lith/UI/"))) {
+                urlStr.replace(QStringLiteral("qrc:/qt/qml/Lith/UI/"), m_uiPrefix);
+                if (QFileInfo::exists(urlStr)) {
+                    m_watcher->addPath(urlStr);
+                    return QUrl::fromLocalFile(urlStr);
+                }
+            }
+            return path;
+        }
+
+        void watchDirectory(const QString& dirPath) {
+            if (!QDir(dirPath).exists()) {
+                return;
+            }
+            m_watcher->addPath(dirPath);
+            QDirIterator it(dirPath, {QStringLiteral("*.qml")}, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                m_watcher->addPath(it.next());
+            }
+            QDirIterator dirIt(dirPath, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+            while (dirIt.hasNext()) {
+                m_watcher->addPath(dirIt.next());
+            }
+        }
+
+        const QString m_stylePrefix;
+        const QString m_uiPrefix;
+        QFileSystemWatcher* m_watcher = nullptr;
+    };
 }  // namespace
 
 
@@ -71,10 +134,10 @@ int main(int argc, char* argv[]) {
 
     QApplication app(argc, argv);
     QCommandLineParser cmdLine;
-    cmdLine.setApplicationDescription(
-        QStringLiteral("                    ===== WeeChat relay client =====\n"
-                       "Homepage: https://github.com/LithApp/Lith")
-    );
+    cmdLine.setApplicationDescription(QStringLiteral(
+        "                    ===== WeeChat relay client =====\n"
+        "Homepage: https://github.com/LithApp/Lith"
+    ));
     cmdLine.addOptions(*c_options);
     cmdLine.addHelpOption();
     cmdLine.addVersionOption();
@@ -112,6 +175,39 @@ int main(int argc, char* argv[]) {
     app.setFont(font);
 
     // Start the engine
+    std::unique_ptr<QFileSystemWatcher> watcher;
+    std::unique_ptr<HotReloadInterceptor> hotReloadInterceptor;
+    QTimer reloadTimer;
+    if (cmdLine.isSet(c_hotReloadOption)) {
+        const auto sourceDir = QStringLiteral(LITH_SOURCE_DIR);
+        watcher = std::make_unique<QFileSystemWatcher>();
+        hotReloadInterceptor = std::make_unique<HotReloadInterceptor>(sourceDir, watcher.get());
+        engine.addUrlInterceptor(hotReloadInterceptor.get());
+        qInfo() << "Hot reload enabled, watching:" << sourceDir;
+
+        reloadTimer.setSingleShot(true);
+        reloadTimer.setInterval(120);
+        auto scheduleReload = [&reloadTimer, &hotReloadInterceptor](const QString& changedPath) {
+            // Re-add files replaced atomically by editors (write-temp + rename).
+            hotReloadInterceptor->watchDirectory(hotReloadInterceptor->m_stylePrefix);
+            hotReloadInterceptor->watchDirectory(hotReloadInterceptor->m_uiPrefix);
+            qInfo() << "Hot reload triggered by:" << changedPath;
+            reloadTimer.start();
+        };
+        QObject::connect(watcher.get(), &QFileSystemWatcher::fileChanged, &app, scheduleReload);
+        QObject::connect(watcher.get(), &QFileSystemWatcher::directoryChanged, &app, scheduleReload);
+        QObject::connect(&reloadTimer, &QTimer::timeout, &app, [&engine]() {
+            if (engine.rootObjects().isEmpty()) {
+                return;
+            }
+            engine.trimComponentCache();
+            engine.clearComponentCache();
+            auto rootObjects = engine.rootObjects();
+            QMetaObject::invokeMethod(rootObjects.first(), "reloadMainView");
+            qInfo() << "Hot reload complete";
+        });
+    }
+
     engine.load(QUrl(QLatin1String("qrc:/qt/qml/App/main.qml")));
     return app.exec();
 }
