@@ -28,6 +28,8 @@
 #include <QAbstractEventDispatcher>
 
 #include <QDateTime>
+#include <QHttpMultiPart>
+#include <QMimeDatabase>
 #include <QRandomGenerator>
 
 #include "ftpclient.h"
@@ -89,6 +91,14 @@ void Uploader::upload(const QString& path) {
         return;
     }
 
+    if (usesHttp()) {
+        const auto suffix = QFileInfo(file->fileName()).suffix().toLower();
+        const auto bytes = file->readAll();
+        file->deleteLater();
+        uploadHttp(bytes, suffix);
+        return;
+    }
+
     workingSet(true);
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/application/x-www-form-urlencoded"));
@@ -108,6 +118,16 @@ void Uploader::uploadBinary(QImage data) {
         data.save(&buffer, "PNG");
         buffer.close();
         uploadFtp(arr, QStringLiteral("png"));
+        return;
+    }
+
+    if (usesHttp()) {
+        QByteArray arr;
+        QBuffer buffer(&arr);
+        buffer.open(QIODevice::WriteOnly);
+        data.save(&buffer, "PNG");
+        buffer.close();
+        uploadHttp(arr, QStringLiteral("png"));
         return;
     }
 
@@ -155,6 +175,124 @@ bool Uploader::usesFtp() const {
     return Lith::settingsGet()->uploaderBackendGet() == QStringLiteral("ftp");
 }
 
+bool Uploader::usesHttp() const {
+    return Lith::settingsGet()->uploaderBackendGet() == QStringLiteral("http");
+}
+
+QString Uploader::generateUploadFilename(const QString& suffix) {
+    // random name so the files can't be guessed and don't overwrite each other
+    auto name = QStringLiteral("%1-%2")
+                    .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss")))
+                    .arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'));
+    if (!suffix.isEmpty()) {
+        name += QLatin1Char('.') + suffix;
+    }
+    return name;
+}
+
+void Uploader::uploadHttp(const QByteArray& data, const QString& suffix) {
+    auto* settings = Lith::settingsGet();
+    const auto rawUrl = settings->httpUploadUrlGet().trimmed();
+    QUrl targetUrl(rawUrl);
+    if (rawUrl.isEmpty() || !targetUrl.isValid() || (targetUrl.scheme() != QStringLiteral("http") && targetUrl.scheme() != QStringLiteral("https"))) {
+        emit error(QStringLiteral("The HTTP upload URL is not a valid http/https URL"));
+        return;
+    }
+
+    const auto name = generateUploadFilename(suffix);
+    const auto encodedName = QString::fromLatin1(QUrl::toPercentEncoding(name));
+    const bool isPost = settings->httpUploadMethodGet() == 1;
+    const auto fieldName = settings->httpUploadFieldNameGet().trimmed();
+
+    if (!isPost && targetUrl.path().endsWith(QLatin1Char('/'))) {
+        targetUrl.setPath(targetUrl.path() + encodedName);
+    }
+
+    const auto mimeType = QMimeDatabase().mimeTypeForFileNameAndData(name, data).name();
+    auto* mgr = new QNetworkAccessManager(this);
+    QNetworkRequest request(targetUrl);
+
+    workingSet(true);
+    QNetworkReply* reply = nullptr;
+    if (isPost && !fieldName.isEmpty()) {
+        auto* multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
+        QHttpPart filePart;
+        filePart.setHeader(QNetworkRequest::ContentTypeHeader, mimeType);
+        filePart.setHeader(
+            QNetworkRequest::ContentDispositionHeader,
+            QStringLiteral("form-data; name=\"%1\"; filename=\"%2\"").arg(fieldName, name)
+        );
+        filePart.setBody(data);
+        multiPart->append(filePart);
+        reply = mgr->post(request, multiPart);
+        multiPart->setParent(reply);
+    } else if (isPost) {
+        request.setHeader(QNetworkRequest::ContentTypeHeader, mimeType);
+        reply = mgr->post(request, data);
+    } else {
+        request.setHeader(QNetworkRequest::ContentTypeHeader, mimeType);
+        reply = mgr->put(request, data);
+    }
+
+    const auto publicUrl = settings->httpUploadPublicUrlGet().trimmed();
+    connect(reply, &QNetworkReply::finished, this, [this, mgr, reply, isPost, targetUrl, publicUrl, encodedName]() {
+        workingSet(false);
+        const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto body = reply->readAll();
+        if (reply->error() != QNetworkReply::NoError || (statusCode != 0 && (statusCode < 200 || statusCode >= 300))) {
+            emit error(reply->error() != QNetworkReply::NoError ? reply->errorString() : QStringLiteral("HTTP upload failed with status %1").arg(statusCode));
+            reply->deleteLater();
+            mgr->deleteLater();
+            return;
+        }
+
+        QString resultUrl;
+        const auto textBody = QString::fromUtf8(body).trimmed();
+        if (textBody.startsWith(QStringLiteral("http://")) || textBody.startsWith(QStringLiteral("https://"))) {
+            const auto firstLine = textBody.section(QLatin1Char('\n'), 0, 0).trimmed();
+            if (QUrl(firstLine).isValid()) {
+                resultUrl = firstLine;
+            }
+        }
+        if (resultUrl.isEmpty()) {
+            const auto location = reply->header(QNetworkRequest::LocationHeader).toUrl();
+            if (location.isValid() && !location.isEmpty()) {
+                resultUrl = targetUrl.resolved(location).toString();
+            }
+        }
+        if (resultUrl.isEmpty()) {
+            const auto doc = QJsonDocument::fromJson(body);
+            if (doc.isObject()) {
+                const auto obj = doc.object();
+                for (const auto& candidate : {obj[QStringLiteral("url")].toString(), obj[QStringLiteral("link")].toString(), obj[QStringLiteral("data")][QStringLiteral("link")].toString()}) {
+                    if (!candidate.isEmpty()) {
+                        resultUrl = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+        if (resultUrl.isEmpty() && !publicUrl.isEmpty()) {
+            auto base = publicUrl;
+            if (!base.endsWith(QLatin1Char('/'))) {
+                base += QLatin1Char('/');
+            }
+            resultUrl = base + encodedName;
+        }
+        if (resultUrl.isEmpty() && !isPost) {
+            resultUrl = targetUrl.toString();
+        }
+
+        if (!resultUrl.isEmpty()) {
+            emit success(resultUrl);
+        } else {
+            emit error(QStringLiteral("HTTP upload succeeded, but the server did not return a file URL"));
+        }
+        reply->deleteLater();
+        mgr->deleteLater();
+    });
+}
+
 void Uploader::uploadFtp(const QByteArray& data, const QString& suffix) {
     auto* settings = Lith::settingsGet();
 
@@ -172,13 +310,7 @@ void Uploader::uploadFtp(const QByteArray& data, const QString& suffix) {
     config.username = settings->ftpUsernameGet();
     config.directory = settings->ftpDirectoryGet().trimmed();
 
-    // random name so the files can't be guessed and don't overwrite each other
-    auto name = QStringLiteral("%1-%2")
-                    .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss")))
-                    .arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'));
-    if (!suffix.isEmpty()) {
-        name += QLatin1Char('.') + suffix;
-    }
+    const auto name = generateUploadFilename(suffix);
 
     auto base = publicUrl;
     if (!base.endsWith(QLatin1Char('/'))) {
