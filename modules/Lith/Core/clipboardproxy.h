@@ -42,6 +42,7 @@ public:
     Q_INVOKABLE QImage image();
 
     Q_INVOKABLE void setText(const QString& text);
+    Q_INVOKABLE void setImage(const QImage& image);
 
 private:
     QClipboard* m_clipboard;

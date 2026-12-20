@@ -61,3 +61,9 @@ QImage ClipboardProxy::image() {
 void ClipboardProxy::setText(const QString& text) {
     m_clipboard->setText(text);
 }
+
+void ClipboardProxy::setImage(const QImage& image) {
+    if (!image.isNull()) {
+        m_clipboard->setImage(image);
+    }
+}
