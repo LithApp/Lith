@@ -55,6 +55,7 @@ QString UploadBackend::joinBaseUrl(const QString& base, const QString& encodedNa
 }
 
 void ImgurUploadBackend::upload(const QByteArray& data, const QString& suffix) {
+    // Build authenticated multipart/form-data request for Imgur
     auto* mgr = new QNetworkAccessManager(this);
     QNetworkRequest request(QUrl(QStringLiteral("https://api.imgur.com/3/image")));
     request.setRawHeader(
@@ -70,6 +71,7 @@ void ImgurUploadBackend::upload(const QByteArray& data, const QString& suffix) {
     imagePart.setBody(data);
     multiPart->append(imagePart);
 
+    // Send upload and parse response / error reason
     auto* reply = mgr->post(request, multiPart);
     multiPart->setParent(reply);
     connect(reply, &QNetworkReply::finished, this, [this, mgr, reply]() {
@@ -78,6 +80,7 @@ void ImgurUploadBackend::upload(const QByteArray& data, const QString& suffix) {
         if (doc.isObject() && doc[QStringLiteral("success")].toBool()) {
             emit success(doc[QStringLiteral("data")][QStringLiteral("link")].toString());
         } else {
+            // Map HTTP 429 first, then try JSON error fields, Qt error string, and HTTP status/body
             const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             QString message;
             if (statusCode == 429) {
@@ -116,12 +119,14 @@ void ImgurUploadBackend::upload(const QByteArray& data, const QString& suffix) {
 void FtpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
     auto* settings = Lith::settingsGet();
 
+    // Validate public base URL used to build the final link
     const auto publicUrl = settings->ftpPublicUrlGet().trimmed();
     if (publicUrl.isEmpty() || !QUrl(publicUrl).isValid()) {
         emit error(QStringLiteral("The public URL of the FTP server is not set"));
         return;
     }
 
+    // Collect FTP/FTPS connection configuration and target filename
     FtpConfig config;
     config.host = settings->ftpHostGet().trimmed();
     config.port = static_cast<quint16>(settings->ftpPortGet());
@@ -133,6 +138,7 @@ void FtpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
     const auto name = generateFilename(suffix);
     const auto resultUrl = joinBaseUrl(publicUrl, QString::fromLatin1(QUrl::toPercentEncoding(name)));
 
+    // Fetch password from keychain and perform async upload
     auto* client = new FtpClient(this);
     [](FtpUploadBackend* self, FtpClient* client, FtpConfig config, QString name, QByteArray data, QString resultUrl) -> QCoro::Task<> {
         config.password = (co_await Lith::settingsGet()->ftpPasswordGet()).value_or(QString());
@@ -148,6 +154,8 @@ void FtpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
 
 void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
     auto* settings = Lith::settingsGet();
+
+    // Validate target URL and resolve PUT filename suffix if trailing slash
     const auto rawUrl = settings->httpUploadUrlGet().trimmed();
     QUrl targetUrl(rawUrl);
     if (rawUrl.isEmpty() || !targetUrl.isValid() ||
@@ -165,6 +173,7 @@ void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
         targetUrl.setPath(targetUrl.path() + encodedName);
     }
 
+    // Dispatch as multipart POST, raw POST, or raw PUT
     const auto mimeType = QMimeDatabase().mimeTypeForFileNameAndData(name, data).name();
     auto* mgr = new QNetworkAccessManager(this);
     QNetworkRequest request(targetUrl);
@@ -189,6 +198,7 @@ void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
         reply = mgr->put(request, data);
     }
 
+    // Handle reply errors and extract the uploaded file URL
     const auto publicUrl = settings->httpUploadPublicUrlGet().trimmed();
     connect(reply, &QNetworkReply::finished, this, [this, mgr, reply, isPost, targetUrl, publicUrl, encodedName]() {
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -207,6 +217,7 @@ void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
             return;
         }
 
+        // Try plain-text URL, Location header, JSON url/link fields, fallback base URL, then PUT URL
         QString resultUrl;
         const auto textBody = QString::fromUtf8(body).trimmed();
         if (textBody.startsWith(QStringLiteral("http://")) || textBody.startsWith(QStringLiteral("https://"))) {

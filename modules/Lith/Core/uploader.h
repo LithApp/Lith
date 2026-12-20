@@ -24,12 +24,15 @@
 #include <QNetworkReply>
 #include <QImage>
 
+// Base class for image upload backends. Implementations emit either success() with
+// the resulting public URL or error() with a human-readable message.
 class LITHCORE_EXPORT UploadBackend : public QObject {
     Q_OBJECT
 public:
     using QObject::QObject;
     ~UploadBackend() override = default;
 
+    // Uploads raw file bytes with an optional lowercase file suffix (without dot).
     virtual void upload(const QByteArray& data, const QString& suffix) = 0;
 
 signals:
@@ -37,10 +40,13 @@ signals:
     void error(const QString& message);
 
 protected:
+    // Generates a timestamped random filename with an optional suffix.
     static QString generateFilename(const QString& suffix);
+    // Appends a percent-encoded filename to a base URL, ensuring a single slash separator.
     static QString joinBaseUrl(const QString& base, const QString& encodedName);
 };
 
+// Uploads images to Imgur via multipart/form-data using the configured Client-ID.
 class LITHCORE_EXPORT ImgurUploadBackend : public UploadBackend {
     Q_OBJECT
 public:
@@ -48,6 +54,7 @@ public:
     void upload(const QByteArray& data, const QString& suffix) override;
 };
 
+// Uploads images via FTP or explicit FTPS using FtpClient and keychain credentials.
 class LITHCORE_EXPORT FtpUploadBackend : public UploadBackend {
     Q_OBJECT
 public:
@@ -55,6 +62,7 @@ public:
     void upload(const QByteArray& data, const QString& suffix) override;
 };
 
+// Uploads images to a generic HTTP/HTTPS endpoint via PUT or POST (multipart or raw body).
 class LITHCORE_EXPORT HttpUploadBackend : public UploadBackend {
     Q_OBJECT
 public:
@@ -62,6 +70,7 @@ public:
     void upload(const QByteArray& data, const QString& suffix) override;
 };
 
+// QML singleton that selects the configured UploadBackend and tracks upload state.
 class LITHCORE_EXPORT Uploader : public QObject {
     Q_OBJECT
     QML_ELEMENT
