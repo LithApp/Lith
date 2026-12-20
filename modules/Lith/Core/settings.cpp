@@ -65,6 +65,9 @@ Settings::Settings(QObject* parent)
         }
         m_ready = true;
         emit readyChanged();
+        getSensitiveValue(QStringLiteral("ftpPassword")).then([this](std::optional<QString> password) {
+            hasFtpPasswordSet(password.has_value() && !password->isEmpty());
+        });
     };
     auto* testSettingsReady = new std::function<void(void)>();
     *testSettingsReady = [this, testSettingsReady, settingsReady]() {
@@ -208,8 +211,21 @@ QCoro::Task<> Settings::migrateCredentialEncryption() {
             }
         }
 
+        if (m_settings.contains(QStringLiteral("ftpPassword"))) {
+            auto ftpPassword = m_settings.value(QStringLiteral("ftpPassword")).toString();
+            m_settings.remove(QStringLiteral("ftpPassword"));
+            ftpPasswordSet(ftpPassword);
+        }
+
         emit networkSettingsChanged();
     } else if (credentialEncryptionAvailable()) {
+        auto encryptedFtpPassword = co_await getSecureValue(QStringLiteral("ftpPassword"), false);
+        if (encryptedFtpPassword.has_value()) {
+            m_settings.setValue(QStringLiteral("ftpPassword"), encryptedFtpPassword.value());
+            m_settings.sync();
+            co_await deleteSecureValue(QStringLiteral("ftpPassword"), false);
+        }
+
         auto encryptedHost = co_await getSecureValue(QStringLiteral("host"), false);
         if (encryptedHost.has_value()) {
             m_host = encryptedHost.value();
@@ -335,6 +351,17 @@ bool Settings::websocketsEndpointSet(QString newWebsocketsEndpoint, bool force) 
     emit websocketsEndpointChanged();
     setSensitiveValue(QStringLiteral("websocketsEndpoint"), newWebsocketsEndpoint).then([]() {});
     return true;
+}
+
+QCoro::Task<std::optional<QString>> Settings::ftpPasswordGet() {
+    co_return co_await getSensitiveValue(QStringLiteral("ftpPassword"));
+}
+
+void Settings::ftpPasswordSet(QString password) {
+    auto task = password.isEmpty() ? deleteSensitiveValue(QStringLiteral("ftpPassword")) : setSensitiveValue(QStringLiteral("ftpPassword"), password);
+    task.then([this, password](bool) {
+        hasFtpPasswordSet(!password.isEmpty());
+    });
 }
 
 QCoro::Task<std::optional<QString>> Settings::passphraseGet() {
