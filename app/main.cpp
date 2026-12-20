@@ -154,6 +154,19 @@ int main(int argc, char* argv[]) {
     engine.addImportPath(QStringLiteral("../../../../modules"));
     engine.addImportPath(QStringLiteral("../../.."));
     engine.addImportPath(QStringLiteral("../modules"));
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, [&app](QObject* object, const QUrl& url) {
+        Q_UNUSED(url)
+        if (app.platformName() == QStringLiteral("vnc") || qEnvironmentVariableIsSet("LITH_FIT_SCREEN")) {
+            if (auto* window = qobject_cast<QQuickWindow*>(object)) {
+                if (auto* screen = app.primaryScreen()) {
+                    window->setGeometry(screen->geometry());
+                    QObject::connect(screen, &QScreen::geometryChanged, window, [window](const QRect& geo) {
+                        window->setGeometry(geo);
+                    });
+                }
+            }
+        }
+    });
 
     // Initialize UI helpers and fonts
     Settings::instance();
