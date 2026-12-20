@@ -149,6 +149,66 @@ Item {
             }
         }
 
+        Rectangle {
+            id: uploadErrorToast
+            property string message: ""
+            visible: opacity > 0
+            opacity: message.length > 0 ? 1 : 0
+            Layout.fillWidth: true
+            Layout.leftMargin: Lith.settings.uiMargins
+            Layout.rightMargin: Lith.settings.uiMargins
+            Layout.topMargin: Lith.settings.uiMargins / 2
+            implicitHeight: uploadErrorRow.implicitHeight + 12
+            radius: ControlProperties.buttonRadius
+            color: ColorUtils.mixColors(LithPalette.regular.highlight, LithPalette.regular.window, 0.25)
+            border.color: LithPalette.regular.highlight
+            border.width: 1
+
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+            function show(text) {
+                message = text
+                hideTimer.restart()
+            }
+
+            Timer {
+                id: hideTimer
+                interval: 6000
+                onTriggered: uploadErrorToast.message = ""
+            }
+
+            Connections {
+                target: Uploader
+                function onError(message) {
+                    uploadErrorToast.show(message.length > 0 ? qsTr("Upload failed: %1").arg(message) : qsTr("Upload failed"))
+                }
+            }
+
+            RowLayout {
+                id: uploadErrorRow
+                anchors.fill: parent
+                anchors.margins: 6
+                spacing: 8
+
+                Label {
+                    Layout.fillWidth: true
+                    text: uploadErrorToast.message
+                    color: LithPalette.regular.windowText
+                    wrapMode: Label.WrapAtWordBoundaryOrAnywhere
+                }
+
+                Button {
+                    text: qsTr("Dismiss")
+                    flat: true
+                    minimumWidth: 0
+                    onClicked: {
+                        hideTimer.stop()
+                        uploadErrorToast.message = ""
+                    }
+                }
+            }
+        }
+
         ChannelInputBar {
             id: inputBar
             visible: !searchBar.visible
