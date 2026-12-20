@@ -24,6 +24,44 @@
 #include <QNetworkReply>
 #include <QImage>
 
+class LITHCORE_EXPORT UploadBackend : public QObject {
+    Q_OBJECT
+public:
+    using QObject::QObject;
+    ~UploadBackend() override = default;
+
+    virtual void upload(const QByteArray& data, const QString& suffix) = 0;
+
+signals:
+    void success(const QString& url);
+    void error(const QString& message);
+
+protected:
+    static QString generateFilename(const QString& suffix);
+    static QString joinBaseUrl(const QString& base, const QString& encodedName);
+};
+
+class LITHCORE_EXPORT ImgurUploadBackend : public UploadBackend {
+    Q_OBJECT
+public:
+    using UploadBackend::UploadBackend;
+    void upload(const QByteArray& data, const QString& suffix) override;
+};
+
+class LITHCORE_EXPORT FtpUploadBackend : public UploadBackend {
+    Q_OBJECT
+public:
+    using UploadBackend::UploadBackend;
+    void upload(const QByteArray& data, const QString& suffix) override;
+};
+
+class LITHCORE_EXPORT HttpUploadBackend : public UploadBackend {
+    Q_OBJECT
+public:
+    using UploadBackend::UploadBackend;
+    void upload(const QByteArray& data, const QString& suffix) override;
+};
+
 class LITHCORE_EXPORT Uploader : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -44,15 +82,9 @@ signals:
     void error(const QString& message);
     void success(const QString& url);
 
-private slots:
-    void onFinished(QNetworkReply* reply);
-
 private:
-    bool usesFtp() const;
-    bool usesHttp() const;
-    void uploadFtp(const QByteArray& data, const QString& suffix);
-    void uploadHttp(const QByteArray& data, const QString& suffix);
-    static QString generateUploadFilename(const QString& suffix);
+    UploadBackend* createBackend();
+    void dispatch(const QByteArray& data, const QString& suffix);
 };
 
 #endif  // UPLOADER_H
