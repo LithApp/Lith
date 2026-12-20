@@ -176,6 +176,21 @@ class LITHCORE_EXPORT Settings : public QObject {
 
     SETTING(QString, imgurApiKey, QStringLiteral(IMGUR_API_KEY))
 
+    // Image uploader backend: "imgur" or "ftp"
+    SETTING(QString, uploaderBackend, QStringLiteral("imgur"))
+    SETTING(QString, ftpHost, QString())
+    SETTING(int, ftpPort, 21)
+    // 0 = plain FTP, 1 = explicit FTPS (AUTH TLS)
+    SETTING(int, ftpSecurity, 1)
+    SETTING(bool, ftpAllowSelfSignedCertificates, false)
+    SETTING(QString, ftpUsername, QString())
+    // stored in the regular settings storage, not in the keychain
+    SETTING(QString, ftpPassword, QString())
+    // remote directory, created if missing
+    SETTING(QString, ftpDirectory, QString())
+    // public base URL the uploaded files are reachable at, e.g. https://example.com/images/
+    SETTING(QString, ftpPublicUrl, QString())
+
     // UNUSED SETTINGS
     // determine what to do about these later
     // Obsoleted by hotlistFormat
