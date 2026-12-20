@@ -497,8 +497,47 @@ Dialog {
                         Layout.preferredHeight: 40
                         Layout.preferredWidth: height
                         icon.source: "qrc:/navigation/"+WindowHelper.currentThemeName+"/copy.png"
+                        ToolTip.text: qsTr("Copy URL")
+                        ToolTip.visible: hovered
                         onClicked: {
                             ClipboardProxy.setText(root.currentUrl)
+                        }
+                    }
+                    Button {
+                        visible: imageWrapper.visible && delegateImage.status === Image.Ready
+                        focusPolicy: Qt.NoFocus
+                        Layout.preferredHeight: 40
+                        Layout.preferredWidth: height
+                        ToolTip.text: qsTr("Copy image")
+                        ToolTip.visible: hovered
+                        onClicked: {
+                            const size = delegateImage.sourceSize.width > 0 && delegateImage.sourceSize.height > 0
+                                         ? delegateImage.sourceSize
+                                         : Qt.size(delegateImage.width, delegateImage.height)
+                            delegateImage.grabToImage(function(result) {
+                                ClipboardProxy.setImage(result.image)
+                            }, size)
+                        }
+
+
+                        Image {
+                            source: "qrc:/navigation/" + WindowHelper.currentThemeName + "/copy.png"
+                            asynchronous: true
+                            width: 16
+                            height: 16
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.margins: 8
+                        }
+                        
+                        Image {
+                            source: "qrc:/navigation/" + WindowHelper.currentThemeName + "/image-gallery.png"
+                            asynchronous: true
+                            width: 16
+                            height: 16
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 8
                         }
                     }
                     Button {
