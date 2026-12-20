@@ -17,8 +17,8 @@
 
 #include "uploader.h"
 
-#include <QAbstractEventDispatcher>
-#include <QApplication>
+#include <algorithm>
+
 #include <QBuffer>
 #include <QDateTime>
 #include <QFile>
@@ -294,59 +294,66 @@ void Uploader::dispatch(const QByteArray& data, const QString& suffix) {
     backend->upload(data, suffix);
 }
 
-void Uploader::upload(const QString& path) {
-    qApp->eventDispatcher()->processEvents(QEventLoop::AllEvents);
-
-    QFile* file = nullptr;
-    if (path.startsWith(QStringLiteral("file://"))) {
-        file = new QFile(QUrl(path).toLocalFile());
-    } else if (path.startsWith(QStringLiteral("file:assets-library"))) {
-        QImageIOHandler::Transformations transformation;
-        {
-            // this needs to be in its own scope
-            // because if it exists when I try to open the image, the whole thing freezes
-            QImageReader imR(QUrl(path).toLocalFile());
-            transformation = imR.transformation();
-        }
-        QImage im(QUrl(path).toLocalFile());
-        if (transformation == QImageIOHandler::TransformationRotate90) {
-            QTransform transform;
-            transform.translate(im.size().width() / 2.0, im.size().height() / 2.0);
-            transform.rotate(90);
-            im = im.transformed(transform);
-        } else if (transformation == QImageIOHandler::TransformationRotate180) {
-            QTransform transform;
-            transform.translate(im.size().width() / 2.0, im.size().height() / 2.0);
-            transform.rotate(180);
-            im = im.transformed(transform);
-        } else if (transformation == QImageIOHandler::TransformationRotate270) {
-            QTransform transform;
-            transform.translate(im.size().width() / 2.0, im.size().height() / 2.0);
-            transform.rotate(270);
-            im = im.transformed(transform);
-        }
-        uploadBinary(im);
-        return;
-    } else {
-        file = new QFile(path);
-    }
-    if (!file->open(QIODevice::ReadOnly)) {
-        emit error(QStringLiteral("Could not open file %1").arg(path));
-        file->deleteLater();
+void Uploader::upload(const QUrl& url) {
+    if (!url.isValid()) {
+        emit error(QStringLiteral("The selected image URL is invalid"));
         return;
     }
 
-    const auto suffix = QFileInfo(file->fileName()).suffix().toLower();
-    const auto bytes = file->readAll();
-    file->deleteLater();
+    const auto encodedUrl = url.toString(QUrl::FullyEncoded);
+    if (encodedUrl.startsWith(QStringLiteral("file:assets-library"))) {
+        QImageReader reader(url.toLocalFile());
+        reader.setAutoTransform(true);
+
+        const auto imageSize = reader.size();
+        constexpr int maximumDimension = 2500;
+        if (imageSize.isValid()) {
+            reader.setScaledSize(
+                imageSize.scaled(QSize(maximumDimension, maximumDimension), Qt::KeepAspectRatio)
+            );
+        }
+
+        const auto image = reader.read();
+        if (image.isNull()) {
+            emit error(QStringLiteral("Could not decode the selected image: %1").arg(reader.errorString()));
+            return;
+        }
+        uploadBinary(image);
+        return;
+    }
+
+    if (!url.isLocalFile()) {
+        emit error(QStringLiteral("The selected image is not a local file"));
+        return;
+    }
+
+    QFile file(url.toLocalFile());
+    if (!file.open(QIODevice::ReadOnly)) {
+        emit error(QStringLiteral("Could not open the selected image: %1").arg(file.errorString()));
+        return;
+    }
+
+    const auto suffix = QFileInfo(file.fileName()).suffix().toLower();
+    const auto bytes = file.readAll();
     dispatch(bytes, suffix);
 }
 
 void Uploader::uploadBinary(QImage data) {
+    if (data.isNull()) {
+        emit error(QStringLiteral("The selected image is empty"));
+        return;
+    }
+
+    constexpr int maximumDimension = 2500;
+    if (std::max(data.width(), data.height()) > maximumDimension) {
+        data = data.scaled(QSize(maximumDimension, maximumDimension), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+
     QByteArray arr;
     QBuffer buffer(&arr);
-    buffer.open(QIODevice::WriteOnly);
-    data.save(&buffer, "PNG");
-    buffer.close();
+    if (!buffer.open(QIODevice::WriteOnly) || !data.save(&buffer, "PNG")) {
+        emit error(QStringLiteral("Could not prepare the selected image for upload"));
+        return;
+    }
     dispatch(arr, QStringLiteral("png"));
 }

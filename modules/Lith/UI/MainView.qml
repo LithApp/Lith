@@ -22,7 +22,7 @@ Item {
 
     property real topMargin: {
         if (LithPlatform.mobile) {
-            if (Qt.inputMethod && Qt.inputMethod.keyboardRectangle && Qt.inputMethod.visible) {
+            if (Qt.inputMethod && Qt.inputMethod.keyboardRectangle && Qt.inputMethod.visible && Window.activeFocusItem) {
                 let keyboardTopBoundary = Window.height - Qt.inputMethod.keyboardRectangle.height
                 let focusItemBottomBoundary = Window.activeFocusItem.mapToGlobal(0, Window.activeFocusItem.height).y
                 if (focusItemBottomBoundary > keyboardTopBoundary) {
@@ -35,8 +35,8 @@ Item {
     property real bottomMargin:{
         if (LithPlatform.mobile) {
             let keyboardTopBoundary = Window.height - Qt.inputMethod.keyboardRectangle.height
-            let focusItemBottomBoundary = Window.activeFocusItem.mapToGlobal(0, Window.activeFocusItem.height).y
-            if (Qt.inputMethod && Qt.inputMethod.keyboardRectangle && Qt.inputMethod.visible) {
+            let focusItemBottomBoundary = Window.activeFocusItem ? Window.activeFocusItem.mapToGlobal(0, Window.activeFocusItem.height).y : 0
+            if (Qt.inputMethod && Qt.inputMethod.keyboardRectangle && Qt.inputMethod.visible && Window.activeFocusItem) {
                 if (focusItemBottomBoundary <= keyboardTopBoundary)
                     return Qt.inputMethod.keyboardRectangle.height
                 else

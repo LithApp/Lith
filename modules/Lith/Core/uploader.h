@@ -23,6 +23,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QImage>
+#include <QUrl>
 
 // Base class for image upload backends. Implementations emit either success() with
 // the resulting public URL or error() with a human-readable message.
@@ -85,7 +86,7 @@ public:
 
 
 public slots:
-    void upload(const QString& path);
+    void upload(const QUrl& url);
     void uploadBinary(QImage data);
 signals:
     void error(const QString& message);

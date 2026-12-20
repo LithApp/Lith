@@ -224,15 +224,18 @@ Item {
             nameFilters: [ "Image files (*.jpg *.jpeg *.png)" ]
 
             onAccepted: {
-                //inputField.text += " " + fileUrl
-                //imageButton.isBusy = false
-                Uploader.upload(fileDialog.selectedFile)
-                Qt.inputMethod.hide()
-                inputBar.textInput.forceActiveFocus()
+                const selectedFile = fileDialog.selectedFile
+                Qt.callLater(() => {
+                    Uploader.upload(selectedFile)
+                    Qt.inputMethod.hide()
+                    inputBar.textInput.forceActiveFocus()
+                })
             }
             onRejected: {
-                Qt.inputMethod.hide()
-                inputBar.textInput.forceActiveFocus()
+                Qt.callLater(() => {
+                    Qt.inputMethod.hide()
+                    inputBar.textInput.forceActiveFocus()
+                })
             }
         }
     }
