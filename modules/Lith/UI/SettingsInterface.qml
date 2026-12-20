@@ -72,7 +72,9 @@ QQC2.ScrollView {
         Lith.settings.ftpSecurity = ftpSecurityRadioList.currentIndex
         Lith.settings.ftpAllowSelfSignedCertificates = ftpAllowSelfSignedCheckbox.checked
         Lith.settings.ftpUsername = ftpUsernameInput.text
-        Lith.settings.ftpPassword = ftpPasswordInput.text
+        if (ftpPasswordInput.text.length > 0) {
+            Lith.settings.ftpPasswordSet(ftpPasswordInput.text)
+        }
         Lith.settings.ftpDirectory = ftpDirectoryInput.text
         Lith.settings.ftpPublicUrl = ftpPublicUrlInput.text
     }
@@ -126,7 +128,7 @@ QQC2.ScrollView {
         ftpSecurityRadioList.currentIndex = Lith.settings.ftpSecurity
         ftpAllowSelfSignedCheckbox.checked = Lith.settings.ftpAllowSelfSignedCertificates
         ftpUsernameInput.text = Lith.settings.ftpUsername
-        ftpPasswordInput.text = Lith.settings.ftpPassword
+        ftpPasswordInput.text = ""
         ftpDirectoryInput.text = Lith.settings.ftpDirectory
         ftpPublicUrlInput.text = Lith.settings.ftpPublicUrl
     }
@@ -592,7 +594,7 @@ QQC2.ScrollView {
                 visible: uploaderBackendRadioList.currentIndex === 1
                 summary: qsTr("Password")
                 echoMode: TextInput.Password
-                text: Lith.settings.ftpPassword
+                placeholderText: Lith.settings.hasFtpPassword ? "********" : qsTr("No password was entered yet")
             }
 
             Fields.String {

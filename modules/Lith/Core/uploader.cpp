@@ -170,7 +170,6 @@ void Uploader::uploadFtp(const QByteArray& data, const QString& suffix) {
     config.security = settings->ftpSecurityGet() == 0 ? FtpConfig::Security::None : FtpConfig::Security::ExplicitTls;
     config.allowSelfSignedCertificates = settings->ftpAllowSelfSignedCertificatesGet();
     config.username = settings->ftpUsernameGet();
-    config.password = settings->ftpPasswordGet();
     config.directory = settings->ftpDirectoryGet().trimmed();
 
     // random name so the files can't be guessed and don't overwrite each other
@@ -190,6 +189,7 @@ void Uploader::uploadFtp(const QByteArray& data, const QString& suffix) {
     workingSet(true);
     auto* client = new FtpClient(this);
     [](Uploader* self, FtpClient* client, FtpConfig config, QString name, QByteArray data, QString resultUrl) -> QCoro::Task<> {
+        config.password = (co_await Lith::settingsGet()->ftpPasswordGet()).value_or(QString());
         const auto result = co_await client->upload(config, name, data);
         client->deleteLater();
         self->workingSet(false);
