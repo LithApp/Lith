@@ -66,6 +66,15 @@ QQC2.ScrollView {
         Lith.settings.bufferListAlphabeticalSorting = bufferListAlphabeticalSortingCheckbox.checked
         Lith.settings.enableNotifications = enableNotificationsCheckbox.checked
         Lith.settings.uiMargins = uiMarginsSpinbox.value
+        Lith.settings.uploaderBackend = uploaderBackendRadioList.currentIndex === 1 ? "ftp" : "imgur"
+        Lith.settings.ftpHost = ftpHostInput.text
+        Lith.settings.ftpPort = ftpPortSpinBox.value
+        Lith.settings.ftpSecurity = ftpSecurityRadioList.currentIndex
+        Lith.settings.ftpAllowSelfSignedCertificates = ftpAllowSelfSignedCheckbox.checked
+        Lith.settings.ftpUsername = ftpUsernameInput.text
+        Lith.settings.ftpPassword = ftpPasswordInput.text
+        Lith.settings.ftpDirectory = ftpDirectoryInput.text
+        Lith.settings.ftpPublicUrl = ftpPublicUrlInput.text
     }
     function restore() {
         shortenLongUrlsCheckbox.checked = Lith.settings.shortenLongUrls
@@ -111,6 +120,15 @@ QQC2.ScrollView {
         bufferListAlphabeticalSortingCheckbox.checked = Lith.settings.bufferListAlphabeticalSorting
         enableNotificationsCheckbox.checked = Lith.settings.enableNotifications
         uiMarginsSpinbox.value = Lith.settings.uiMargins
+        uploaderBackendRadioList.currentIndex = Lith.settings.uploaderBackend === "ftp" ? 1 : 0
+        ftpHostInput.text = Lith.settings.ftpHost
+        ftpPortSpinBox.value = Lith.settings.ftpPort
+        ftpSecurityRadioList.currentIndex = Lith.settings.ftpSecurity
+        ftpAllowSelfSignedCheckbox.checked = Lith.settings.ftpAllowSelfSignedCertificates
+        ftpUsernameInput.text = Lith.settings.ftpUsername
+        ftpPasswordInput.text = Lith.settings.ftpPassword
+        ftpDirectoryInput.text = Lith.settings.ftpDirectory
+        ftpPublicUrlInput.text = Lith.settings.ftpPublicUrl
     }
 
     FontDialog {
@@ -518,6 +536,80 @@ QQC2.ScrollView {
             }
 
 
+
+            ////////////////////////// IMAGE UPLOAD
+            Fields.Header {
+                text: qsTr("Image upload")
+            }
+
+            Fields.RadioList {
+                id: uploaderBackendRadioList
+                summary: qsTr("Upload images to")
+                model: [qsTr("Imgur", "image upload service"), qsTr("FTP server", "image upload service")]
+                currentIndex: Lith.settings.uploaderBackend === "ftp" ? 1 : 0
+            }
+
+            Fields.String {
+                id: ftpHostInput
+                visible: uploaderBackendRadioList.currentIndex === 1
+                summary: qsTr("FTP host")
+                text: Lith.settings.ftpHost
+            }
+
+            Fields.IntSpinBox {
+                id: ftpPortSpinBox
+                visible: uploaderBackendRadioList.currentIndex === 1
+                summary: qsTr("FTP port")
+                from: 1
+                to: 65535
+                value: Lith.settings.ftpPort
+            }
+
+            Fields.RadioList {
+                id: ftpSecurityRadioList
+                visible: uploaderBackendRadioList.currentIndex === 1
+                summary: qsTr("Security")
+                model: [qsTr("None (plain FTP)", "ftp security"), qsTr("FTPS (explicit TLS)", "ftp security")]
+                currentIndex: Lith.settings.ftpSecurity
+            }
+
+            Fields.Boolean {
+                id: ftpAllowSelfSignedCheckbox
+                visible: uploaderBackendRadioList.currentIndex === 1 && ftpSecurityRadioList.currentIndex === 1
+                summary: qsTr("Allow self-signed certificates")
+                checked: Lith.settings.ftpAllowSelfSignedCertificates
+            }
+
+            Fields.String {
+                id: ftpUsernameInput
+                visible: uploaderBackendRadioList.currentIndex === 1
+                summary: qsTr("Username")
+                text: Lith.settings.ftpUsername
+            }
+
+            Fields.String {
+                id: ftpPasswordInput
+                visible: uploaderBackendRadioList.currentIndex === 1
+                summary: qsTr("Password")
+                echoMode: TextInput.Password
+                text: Lith.settings.ftpPassword
+            }
+
+            Fields.String {
+                id: ftpDirectoryInput
+                visible: uploaderBackendRadioList.currentIndex === 1
+                summary: qsTr("Remote directory")
+                details: qsTr("Created if it doesn't exist")
+                text: Lith.settings.ftpDirectory
+            }
+
+            Fields.String {
+                id: ftpPublicUrlInput
+                visible: uploaderBackendRadioList.currentIndex === 1
+                summary: qsTr("Public URL")
+                details: qsTr("Where the remote directory is served from, e.g. https://example.com/images/")
+                text: Lith.settings.ftpPublicUrl
+            }
 
             ////////////////////////// MULTIMEDIA
             Fields.Header {
