@@ -219,23 +219,28 @@ Item {
 
         FileDialog {
             id: fileDialog
+            property url pendingUpload
             fileMode: FileDialog.OpenFile
             currentFolder: StandardPaths.standardLocations(StandardPaths.PicturesLocation).slice(-1)[0]
             nameFilters: [ "Image files (*.jpg *.jpeg *.png)" ]
 
             onAccepted: {
-                const selectedFile = fileDialog.selectedFile
-                Qt.callLater(() => {
-                    Uploader.upload(selectedFile)
-                    Qt.inputMethod.hide()
-                    inputBar.textInput.forceActiveFocus()
-                })
+                pendingUpload = selectedFile
+                uploadTimer.restart()
             }
             onRejected: {
-                Qt.callLater(() => {
-                    Qt.inputMethod.hide()
-                    inputBar.textInput.forceActiveFocus()
-                })
+                pendingUpload = Qt.url("")
+            }
+
+            Timer {
+                id: uploadTimer
+                interval: 500
+                onTriggered: {
+                    if (fileDialog.pendingUpload !== Qt.url("")) {
+                        Uploader.upload(fileDialog.pendingUpload)
+                        fileDialog.pendingUpload = Qt.url("")
+                    }
+                }
             }
         }
     }

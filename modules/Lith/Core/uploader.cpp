@@ -24,7 +24,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHttpMultiPart>
-#include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMimeDatabase>
@@ -300,41 +299,27 @@ void Uploader::upload(const QUrl& url) {
         return;
     }
 
-    const auto encodedUrl = url.toString(QUrl::FullyEncoded);
-    if (encodedUrl.startsWith(QStringLiteral("file:assets-library"))) {
-        QImageReader reader(url.toLocalFile());
-        reader.setAutoTransform(true);
-
-        const auto imageSize = reader.size();
-        constexpr int maximumDimension = 2500;
-        if (imageSize.isValid()) {
-            reader.setScaledSize(
-                imageSize.scaled(QSize(maximumDimension, maximumDimension), Qt::KeepAspectRatio)
-            );
-        }
-
-        const auto image = reader.read();
-        if (image.isNull()) {
-            emit error(QStringLiteral("Could not decode the selected image: %1").arg(reader.errorString()));
-            return;
-        }
-        uploadBinary(image);
-        return;
-    }
-
-    if (!url.isLocalFile()) {
+    const auto localPath = url.toLocalFile();
+    if (localPath.isEmpty()) {
         emit error(QStringLiteral("The selected image is not a local file"));
         return;
     }
 
-    QFile file(url.toLocalFile());
+    QFile file(localPath);
     if (!file.open(QIODevice::ReadOnly)) {
         emit error(QStringLiteral("Could not open the selected image: %1").arg(file.errorString()));
         return;
     }
 
-    const auto suffix = QFileInfo(file.fileName()).suffix().toLower();
     const auto bytes = file.readAll();
+    auto suffix = QFileInfo(file.fileName()).suffix().toLower();
+    if (suffix.isEmpty()) {
+        suffix = QMimeDatabase().mimeTypeForData(bytes).preferredSuffix();
+    }
+    if (bytes.isEmpty()) {
+        emit error(QStringLiteral("The selected image is empty"));
+        return;
+    }
     dispatch(bytes, suffix);
 }
 
