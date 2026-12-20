@@ -202,6 +202,20 @@ QCoro::Task<QString> FtpClient::upload(const FtpConfig& config, const QString& r
     co_return error;
 }
 
+/*
+ * Executes a complete FTP upload transaction on the control connection.
+ *
+ * Workflow summary:
+ * 1) Validate user-provided settings and reject unsafe values early.
+ * 2) Initialize control socket state (including optional explicit TLS mode).
+ * 3) Negotiate login/session parameters and switch to target directory.
+ * 4) Open a passive data connection and transfer the payload.
+ * 5) Collect server replies and return an error message on failure.
+ *
+ * Error handling:
+ * - On any failure, `m_error` is populated with a user-facing message and returned.
+ * - On success, an empty string is returned.
+ */
 QCoro::Task<QString> FtpClient::run(const FtpConfig& config, const QString& remoteName, const QByteArray& payload) {
     const bool useTls = config.security == FtpConfig::Security::ExplicitTls;
     if (config.host.isEmpty()) {
