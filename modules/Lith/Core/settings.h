@@ -184,8 +184,10 @@ class LITHCORE_EXPORT Settings : public QObject {
     SETTING(int, ftpSecurity, 1)
     SETTING(bool, ftpAllowSelfSignedCertificates, false)
     SETTING(QString, ftpUsername, QString())
-    // stored in the regular settings storage, not in the keychain
-    SETTING(QString, ftpPassword, QString())
+    // the password lives in the keychain (like the passphrase) and is never kept in memory
+    QCoro::Task<std::optional<QString>> ftpPasswordGet();
+    Q_INVOKABLE void ftpPasswordSet(QString password);
+    PROPERTY_READONLY_PRIVATESETTER(bool, hasFtpPassword, false)
     // remote directory, created if missing
     SETTING(QString, ftpDirectory, QString())
     // public base URL the uploaded files are reachable at, e.g. https://example.com/images/
