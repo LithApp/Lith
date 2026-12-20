@@ -71,7 +71,9 @@ if (PLUGIN_TARGET_TYPE STREQUAL STATIC_LIBRARY)
 endif()
 
 target_compile_definitions(Lith
-    PRIVATE $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>)
+    PRIVATE
+        $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>
+        LITH_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_target_properties(Lith PROPERTIES
     MACOSX_BUNDLE True
     WIN32_EXECUTABLE TRUE

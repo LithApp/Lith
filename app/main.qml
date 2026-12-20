@@ -33,8 +33,16 @@ ApplicationWindow {
 
     flags: LithPlatform.ios ? (Qt.Window | Qt.FramelessWindowHint | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint) : Qt.Window
 
-    background: MainView {
-        id: mainViewItem
+    background: Loader {
+        id: mainViewLoader
         anchors.fill: parent
+        source: "qrc:/qt/qml/Lith/UI/MainView.qml"
+    }
+
+    function reloadMainView() {
+        mainViewLoader.active = false
+        mainViewLoader.source = ""
+        mainViewLoader.source = "qrc:/qt/qml/Lith/UI/MainView.qml?t=" + Date.now()
+        mainViewLoader.active = true
     }
 }

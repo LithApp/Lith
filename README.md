@@ -86,14 +86,10 @@ Qt always needs to be installed outside of Lith's build system. Other dependenci
 - [qtkeychain](https://github.com/frankosterfeld/qtkeychain/) - Used to store login info (host, port, passphrase, ...).
 - [QCoro](https://github.com/danvratil/qcoro) - Simplifies programming asynchronous code with Qt C++ coroutine
                                                 integration.
-- [qhot](https://github.com/patrickelectric/qhot) - (Development only) Provides hot reload for QML, I use this to speed
-                                                     up UI feature development.
 
 ### CMake options
 
 - `LITH_FEATURE_KEYCHAIN` - `ON` by default. Enables keychain integration on Linux, macOS, Windows, iOS and Android.
-- `LITH_FEATURE_QHOT` - `OFF` by default. Builds internal `qhot` instance and adds a target to automatically run Lith
-                        in `qhot`. Not useful for end users.
 - `LITH_FORCE_DOWNLOAD_DEPENDENCIES` - `OFF` by default. Makes CPM go for downloading packages from
                                        GitHub without checking local system. This option takes preference over
                                        `LITH_FORCE_LOCAL_PACKAGES_ONLY`.

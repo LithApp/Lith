@@ -1,6 +1,0 @@
-{
-    "import-path": ["../../../modules", "../../../../../../modules"],
-    "plugin-path": ["../../../modules", "../../../../../../modules"],
-    "quick-controls-conf": "../assets/qtquickcontrols2.conf",
-    "app-name": "Lith"
-}
