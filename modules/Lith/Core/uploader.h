@@ -49,7 +49,10 @@ private slots:
 
 private:
     bool usesFtp() const;
+    bool usesHttp() const;
     void uploadFtp(const QByteArray& data, const QString& suffix);
+    void uploadHttp(const QByteArray& data, const QString& suffix);
+    static QString generateUploadFilename(const QString& suffix);
 };
 
 #endif  // UPLOADER_H

@@ -176,7 +176,7 @@ class LITHCORE_EXPORT Settings : public QObject {
 
     SETTING(QString, imgurApiKey, QStringLiteral(IMGUR_API_KEY))
 
-    // Image uploader backend: "imgur" or "ftp"
+    // Image uploader backend: "imgur", "ftp", or "http"
     SETTING(QString, uploaderBackend, QStringLiteral("imgur"))
     SETTING(QString, ftpHost, QString())
     SETTING(int, ftpPort, 21)
@@ -192,6 +192,14 @@ class LITHCORE_EXPORT Settings : public QObject {
     SETTING(QString, ftpDirectory, QString())
     // public base URL the uploaded files are reachable at, e.g. https://example.com/images/
     SETTING(QString, ftpPublicUrl, QString())
+    // Generic HTTP file upload settings
+    SETTING(QString, httpUploadUrl, QString())
+    // 0 = PUT, 1 = POST
+    SETTING(int, httpUploadMethod, 0)
+    // Multipart form field name for POST (empty sends raw body)
+    SETTING(QString, httpUploadFieldName, QStringLiteral("file"))
+    // Optional fallback public base URL when the server doesn't return one
+    SETTING(QString, httpUploadPublicUrl, QString())
 
     // UNUSED SETTINGS
     // determine what to do about these later
