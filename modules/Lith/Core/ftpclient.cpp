@@ -34,6 +34,14 @@ FtpClient::FtpClient(QObject* parent)
     : QObject(parent) {
 }
 
+#ifdef __EMSCRIPTEN__
+QCoro::Task<QString> FtpClient::upload(const FtpConfig& config, const QString& remoteName, const QByteArray& data) {
+    Q_UNUSED(config)
+    Q_UNUSED(remoteName)
+    Q_UNUSED(data)
+    co_return QStringLiteral("FTP upload is not supported in WebAssembly builds");
+}
+#else
 void FtpClient::watch(QSslSocket* socket) {
     connect(socket, &QAbstractSocket::errorOccurred, this, [this, socket]() {
         if (m_error.isEmpty()) {
@@ -316,3 +324,4 @@ QCoro::Task<QString> FtpClient::run(const FtpConfig& config, const QString& remo
 
     co_return QString();
 }
+#endif  // __EMSCRIPTEN__

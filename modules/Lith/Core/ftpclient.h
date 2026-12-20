@@ -21,7 +21,9 @@
 #include <functional>
 #include <QObject>
 #include <QString>
-#include <QSslSocket>
+#ifndef __EMSCRIPTEN__
+  #include <QSslSocket>
+#endif  // __EMSCRIPTEN__
 #include <QCoro/QCoroTask>
 
 struct FtpConfig {
@@ -58,6 +60,7 @@ private:
         QString text;
     };
 
+#ifndef __EMSCRIPTEN__
     void watch(QSslSocket* socket);
     QCoro::Task<bool> waitFor(const std::function<bool()>& done);
     QCoro::Task<bool> readReply(Reply& reply);
@@ -70,6 +73,7 @@ private:
     QString m_host;
     bool m_allowSelfSigned = false;
     QString m_error;
+#endif  // __EMSCRIPTEN__
 };
 
 #endif  // FTPCLIENT_H
