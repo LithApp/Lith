@@ -2,6 +2,7 @@
 #include "colorutils.h"
 #include "windowhelper.h"
 
+
 ColorUtils::ColorUtils(QObject* parent)
     : QObject {parent} {
 }
