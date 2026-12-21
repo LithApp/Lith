@@ -19,7 +19,7 @@ T.ItemDelegate {
 
     icon.width: 24
     icon.height: 24
-    icon.color: control.LithPalette.regular.text
+    icon.color: control.palette.text
 
     font.pixelSize: FontSizes.regular
 
@@ -30,7 +30,7 @@ T.ItemDelegate {
         verticalAlignment: Label.AlignVCenter
         text: control.text
         font: control.font
-        color: LithPalette.regular.text
+        color: control.palette.text
         elide: Label.ElideRight
     }
 
@@ -38,19 +38,23 @@ T.ItemDelegate {
         implicitWidth: 64
         implicitHeight: 32
         radius: Math.sqrt(Lith.settings.uiMargins, 0.9)
-        border.color: control.highlighted || control.hovered ? ColorUtils.mixColors(LithPalette.regular.text, LithPalette.regular.window, 0.5) :
-                                                               "transparent"
+        border.width: (control.enabled && control.visualFocus) ? ControlProperties.focusRingWidth : (control.highlighted || (control.enabled && control.hovered)) ? ControlProperties.borderWidth : 0
+        border.color: (control.enabled && control.visualFocus)
+                      ? control.palette.accent
+                      : (control.highlighted || (control.enabled && control.hovered))
+                        ? ColorUtils.mixColors(control.palette.text, control.palette.window, 0.5)
+                        : "transparent"
         Behavior on border.color {
             ColorAnimation {
-                duration: 60
+                duration: ControlProperties.fastAnimationDuration
             }
         }
-        color: control.pressed                       ? ColorUtils.mixColors(LithPalette.regular.highlight, LithPalette.regular.base, 0.35) :
-               control.checked                       ? ColorUtils.mixColors(LithPalette.regular.highlight, LithPalette.regular.base, 0.25) :
-                                                       LithPalette.regular.base
+        color: (control.enabled && control.pressed) ? ColorUtils.mixColors(control.palette.highlight, control.palette.base, 0.35) :
+               control.checked                      ? ColorUtils.mixColors(control.palette.highlight, control.palette.base, 0.25) :
+                                                      control.palette.base
         Behavior on color {
             ColorAnimation {
-                duration: 100
+                duration: ControlProperties.mediumAnimationDuration
                 easing.type: Easing.OutExpo
             }
         }
