@@ -19,6 +19,7 @@ set(LITHSTYLE_QML
     TabButton.qml
     TextArea.qml
     TextField.qml
+    ToolTip.qml
 )
 
 set_source_files_properties(LithPalette.qml PROPERTIES

@@ -5,6 +5,7 @@ import Lith.Core
 import Lith.Style
 
 T.Dialog {
+    id: control
     padding: 0
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
@@ -20,17 +21,17 @@ T.Dialog {
                              + (implicitFooterHeight > 0 ? implicitFooterHeight + spacing : 0))
 
     background: Rectangle {
-        color: LithPalette.regular.window
+        color: control.palette.window
 
         border.width: borderless ? 0 : 1
-        border.color: LithPalette.regular.light
+        border.color: control.palette.light
     }
 
     T.Overlay.modal: Rectangle {
-        color: ColorUtils.setAlpha(LithPalette.regular.window, 0.7)
+        color: ColorUtils.setAlpha(control.palette.window, 0.7)
     }
 
     T.Overlay.modeless: Rectangle {
-        color: ColorUtils.setAlpha(LithPalette.regular.window, 0.7)
+        color: ColorUtils.setAlpha(control.palette.window, 0.7)
     }
 }
