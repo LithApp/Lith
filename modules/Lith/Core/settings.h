@@ -96,7 +96,7 @@ class LITHCORE_EXPORT Settings : public QObject {
 
     SETTING(bool, forceDarkTheme, false)
     SETTING(bool, forceLightTheme, false)
-    SETTING(bool, useTrueBlackWithDarkTheme, false)
+    SETTING(bool, useHighContrastTheme, false)
 
     SETTING(bool, showSendButton, false)
     SETTING(bool, showAutocompleteButton, true)

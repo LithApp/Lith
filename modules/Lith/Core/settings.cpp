@@ -53,6 +53,22 @@ Settings::Settings(QObject* parent)
     // QSettings::status() returns NoError. (apologies for the somewhat
     // convoluted std::function and lambda use below)
     auto settingsReady = [this]() {
+        const auto oldThemeKey = QStringLiteral("useTrueBlackWithDarkTheme");
+        const auto newThemeKey = QStringLiteral("useHighContrastTheme");
+        if (m_settings.contains(oldThemeKey)) {
+            if (!m_settings.contains(newThemeKey)) {
+                m_settings.setValue(newThemeKey, m_settings.value(oldThemeKey));
+                m_settings.sync();
+            }
+            if (m_settings.status() == QSettings::NoError) {
+                m_settings.remove(oldThemeKey);
+                m_settings.sync();
+            }
+            if (m_settings.status() != QSettings::NoError) {
+                qWarning() << "Failed to migrate the high-contrast theme setting:" << m_settings.status();
+            }
+        }
+
         const auto* mo = Settings::metaObject();
         for (int i = 0; i < mo->propertyCount(); i++) {
             auto property = mo->property(i);

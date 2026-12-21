@@ -1,4 +1,6 @@
 ## Unreleased
+- Renamed the dark theme's black option to "Use high-contrast dark theme". Existing preferences are migrated automatically; if both the old and new settings exist, the new value is retained.
+
 ### New features
 - Add FTP/FTPS file uploads with uploader settings and keychain password storage.
 - Add generic HTTP PUT/POST file uploads and uploader settings.
@@ -20,7 +22,6 @@
 - Fix rendering of message action menus and highlighted messages.
 - Fix landscape mode and improve the desktop buffer view.
 - Fix the file preview and image thumbnail rendering and reopening behavior.
-
 
 ## 1.6.0 (2023-10-19)
 - Tagging scheme changed, version tags are now prefixed with a `v`
