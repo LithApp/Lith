@@ -5,6 +5,7 @@ import Lith.Core
 import Lith.Style
 
 T.Label {
-    color: enabled ? LithPalette.regular.windowText : LithPalette.disabled.windowText
+    id: control
+    color: { void(ControlProperties.themeRevision); return enabled ? control.palette.windowText : ControlProperties.disabledText(control.palette) }
     font.pixelSize: FontSizes.regular
 }

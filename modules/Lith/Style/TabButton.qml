@@ -32,17 +32,26 @@ T.TabButton {
         icon: control.icon
         text: control.text
         font: control.font
-        color: control.checked ? LithPalette.regular.windowText : ColorUtils.mixColors(LithPalette.regular.windowText, LithPalette.regular.window, 0.75)
+        color: control.checked ? control.palette.windowText : ColorUtils.mixColors(control.palette.windowText, control.palette.window, 0.75)
 
     }
 
     background: Rectangle {
         color: {
+            void(ControlProperties.themeRevision)
             if (control.flat)
                 return "transparent"
-            return ColorUtils.mixColors(LithPalette.regular.button, LithPalette.regular.buttonText, control.pressed ? 0.75 : control.hovered ? 0.9 : 1.0)
+            if (!control.enabled)
+                return ControlProperties.tabButtonDisabledFill(control.palette)
+            if (control.pressed)
+                return ControlProperties.tabButtonPressedFill(control.palette)
+            if (control.hovered)
+                return ControlProperties.tabButtonHoverFill(control.palette)
+            return ControlProperties.tabButtonFill(control.palette)
         }
         radius: 2
+        border.width: (control.enabled && control.visualFocus) ? ControlProperties.focusRingWidth : 0
+        border.color: control.palette.accent
 
         Rectangle {
             anchors {
@@ -51,7 +60,12 @@ T.TabButton {
                 bottom: parent.bottom
             }
             height: 4
-            color: control.checked ? LithPalette.regular.highlight : ColorUtils.mixColors(LithPalette.regular.button, LithPalette.regular.text, 0.75)
+            color: {
+                void(ControlProperties.themeRevision)
+                if (control.checked)
+                    return control.palette.highlight
+                return control.enabled ? ControlProperties.tabButtonUnderline(control.palette) : ControlProperties.tabButtonDisabledUnderline(control.palette)
+            }
         }
     }
 }
