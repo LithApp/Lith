@@ -134,14 +134,14 @@ int main(int argc, char* argv[]) {
             {QStringLiteral("highlightedText"), p.color(QPalette::HighlightedText)},
         };
     };
-    const auto lightPal = WindowHelper::instance()->darkThemeGet()
-        ? WindowHelper::instance()->inverseTheme().palette()
-        : WindowHelper::instance()->currentTheme().palette();
-    const auto darkPal = WindowHelper::instance()->darkThemeGet()
-        ? WindowHelper::instance()->currentTheme().palette()
-        : WindowHelper::instance()->inverseTheme().palette();
-    engine.rootContext()->setContextProperty(QStringLiteral("lightThemePalette"), paletteToMap(lightPal));
-    engine.rootContext()->setContextProperty(QStringLiteral("darkThemePalette"), paletteToMap(darkPal));
+    engine.rootContext()->setContextProperty(QStringLiteral("lightThemePalette"), paletteToMap(lightTheme->palette()));
+    engine.rootContext()->setContextProperty(QStringLiteral("darkThemePalette"), paletteToMap(darkTheme->palette()));
+    engine.rootContext()->setContextProperty(
+        QStringLiteral("highContrastLightThemePalette"), paletteToMap(lightTheme->withHighContrast().palette())
+    );
+    engine.rootContext()->setContextProperty(
+        QStringLiteral("highContrastDarkThemePalette"), paletteToMap(blackTheme->withHighContrast().palette())
+    );
 
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreated, [&app](QObject* object, const QUrl& url) {
         Q_UNUSED(url)

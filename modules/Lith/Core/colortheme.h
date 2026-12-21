@@ -67,6 +67,12 @@ public:
         return m_extendedColors;
     }
 
+    ColorTheme withHighContrast() const {
+        ColorTheme theme = *this;
+        theme.m_highContrast = true;
+        return theme;
+    }
+
     QPalette palette() const;
 
 private:
@@ -74,6 +80,7 @@ private:
     QString m_name;
     QList<QRgb> m_weechatColors;
     QList<QRgb> m_extendedColors;
+    bool m_highContrast = false;
 };
 Q_DECLARE_METATYPE(ColorTheme)
 
