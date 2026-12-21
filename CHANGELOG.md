@@ -1,3 +1,27 @@
+## Unreleased
+### New features
+- Add FTP/FTPS file uploads with uploader settings and keychain password storage.
+- Add generic HTTP PUT/POST file uploads and uploader settings.
+- Add copy-image and image rotation controls to the preview popup.
+### Developer features
+- Add a built-in `--hot-reload` mode and remove the external qhot dependency.
+- Add VNC-aware window resizing and screen geometry synchronization.
+
+### Bugfixes
+- Prevent recursive settings singleton initialization from causing startup problems.
+- Fix the iOS image picker crash and preview popup opening after it was closed.
+- Fix Imgur multipart uploads and show upload errors as a toast.
+- Fix the missing application icon in macOS DMG bundles.
+- Fix iOS signing and export for release builds.
+- Select the correct buffer in HotList when buffers are sorted by server.
+- Fix server buffer display and fetching so only lines from the current server are loaded.
+- Fix invalid BufferList method calls and keyboard behavior in the buffer search.
+- Fix URL handling and HTML/formatted string rendering in messages.
+- Fix rendering of message action menus and highlighted messages.
+- Fix landscape mode and improve the desktop buffer view.
+- Fix the file preview and image thumbnail rendering and reopening behavior.
+
+
 ## 1.6.0 (2023-10-19)
 - Tagging scheme changed, version tags are now prefixed with a `v`
 - Versioning scheme changed. Now X.Y.Z releases where Y is even are considered stable. This means:
