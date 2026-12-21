@@ -14,16 +14,18 @@ T.TextArea {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              contentHeight + topPadding + bottomPadding)
 
-    padding: 6
-    color: LithPalette.regular.text
-    selectionColor: LithPalette.regular.highlight
-    placeholderTextColor: LithPalette.disabled.text
+    padding: ControlProperties.inputPadding
+    topPadding: ControlProperties.inputPadding
+    bottomPadding: ControlProperties.inputPadding
+    color: control.palette.text
+    selectionColor: control.palette.highlight
+    placeholderTextColor: ColorUtils.mixColors(control.palette.text, control.palette.base, 0.45)
     verticalAlignment: Text.AlignVCenter
 
     font.pixelSize: FontSizes.regular
 
     property color borderColor: "transparent"
-    property color backgroundColor: "transparent"
+    property color backgroundColor: { void(ControlProperties.themeRevision); return control.enabled ? control.palette.base : ControlProperties.disabledInputFill(control.palette) }
     property real animationSpeed: 300
 
     background: InputBackground {

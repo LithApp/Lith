@@ -9,20 +9,33 @@ Rectangle {
 
     property var control: null
 
-    property color backgroundColor: inputBackground.control?.backgroundColor || ColorUtils.mixColors(LithPalette.regular.window, LithPalette.regular.base, enabled ? 0.5 : 0.95)
+    readonly property int themeRev: ControlProperties.themeRevision
+    property color backgroundColor: {
+        void(themeRev)
+        if (inputBackground.control?.backgroundColor)
+            return inputBackground.control.backgroundColor
+        return enabled ? inputBackground.palette.base : ControlProperties.disabledInputFill(inputBackground.palette)
+    }
     property color borderColor: inputBackground.control?.borderColor || "transparent"
 
+    radius: ControlProperties.buttonRadius
+
     readonly property color actualBorderColor: {
+        void(themeRev)
         if (inputBackground.borderColor != Qt.color("transparent"))
             return control.borderColor
+        if (!enabled)
+            return ControlProperties.disabledInputBorder(inputBackground.palette)
         if (inputBackground.control?.activeFocus || inputBackground.activeFocus)
-            return ColorUtils.mixColors(LithPalette.regular.base, LithPalette.regular.highlight, 0.5)
-        return ColorUtils.mixColors(LithPalette.regular.button, LithPalette.regular.window, 0.5)
+            return inputBackground.palette.accent
+        if (inputBackground.control?.hovered)
+            return ControlProperties.inputHoverBorder(inputBackground.palette)
+        return ControlProperties.inputBorder(inputBackground.palette)
     }
 
     border {
         color: inputBackground.actualBorderColor
-        width: 1
+        width: (enabled && (inputBackground.control?.activeFocus || inputBackground.activeFocus)) ? ControlProperties.focusRingWidth : ControlProperties.borderWidth
     }
 
     color: inputBackground.backgroundColor
