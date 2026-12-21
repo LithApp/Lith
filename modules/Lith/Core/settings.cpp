@@ -493,7 +493,7 @@ QCoro::Task<bool> Settings::setSensitiveValue(QString key, QString value) {
     if (m_encryptedCredentials) {
 #ifndef Q_OS_WASM
         QThread* callerThread = QThread::currentThread();
-        QThread* settingsThread = Settings::instance()->thread();
+        QThread* settingsThread = thread();
         if (callerThread != settingsThread) {
             co_await QCoro::moveToThread(settingsThread);
         }
@@ -511,7 +511,7 @@ QCoro::Task<std::optional<QString>> Settings::getSensitiveValue(QString key) {
     if (m_encryptedCredentials) {
 #ifndef Q_OS_WASM
         QThread* callerThread = QThread::currentThread();
-        QThread* settingsThread = Settings::instance()->thread();
+        QThread* settingsThread = thread();
         if (callerThread != settingsThread) {
             co_await QCoro::moveToThread(settingsThread);
         }
@@ -529,7 +529,7 @@ QCoro::Task<bool> Settings::deleteSensitiveValue(QString key) {
     if (m_encryptedCredentials) {
 #ifndef Q_OS_WASM
         QThread* callerThread = QThread::currentThread();
-        QThread* settingsThread = Settings::instance()->thread();
+        QThread* settingsThread = thread();
         if (callerThread != settingsThread) {
             co_await QCoro::moveToThread(settingsThread);
         }
