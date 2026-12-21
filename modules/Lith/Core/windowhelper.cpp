@@ -34,7 +34,7 @@ void WindowHelper::init() {
 
     connect(Settings::instance(), &Settings::forceDarkThemeChanged, this, &WindowHelper::prepareToChangeScheme);
     connect(Settings::instance(), &Settings::forceLightThemeChanged, this, &WindowHelper::prepareToChangeScheme);
-    connect(Settings::instance(), &Settings::useTrueBlackWithDarkThemeChanged, this, &WindowHelper::prepareToChangeScheme);
+    connect(Settings::instance(), &Settings::useHighContrastThemeChanged, this, &WindowHelper::prepareToChangeScheme);
 }
 
 void WindowHelper::prepareToChangeScheme() {
@@ -51,7 +51,7 @@ void WindowHelper::changeScheme() {
     }
     emit darkThemeChanged();
     if (m_darkTheme) {
-        useBlackSet(Lith::settingsGet()->useTrueBlackWithDarkThemeGet());
+        useBlackSet(Lith::settingsGet()->useHighContrastThemeGet());
     } else {
         useBlackSet(false);
     }

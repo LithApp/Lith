@@ -325,7 +325,7 @@ Item {
                     onClicked: {
                         Lith.settings.forceLightTheme = true
                         Lith.settings.forceDarkTheme = false
-                        Lith.settings.useTrueBlackWithDarkTheme = false
+                        Lith.settings.useHighContrastTheme = false
                     }
                 }
                 Button {

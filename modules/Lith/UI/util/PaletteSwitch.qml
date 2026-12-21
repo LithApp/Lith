@@ -10,13 +10,13 @@ Button {
             Lith.settings.forceDarkTheme = true
         }
         else if (Lith.settings.forceDarkTheme) {
-            if (Lith.settings.useTrueBlackWithDarkTheme) {
+            if (Lith.settings.useHighContrastTheme) {
                 Lith.settings.forceDarkTheme = false
-                Lith.settings.useTrueBlackWithDarkTheme = false
+                Lith.settings.useHighContrastTheme = false
                 Lith.settings.forceLightTheme = true
             }
             else {
-                Lith.settings.useTrueBlackWithDarkTheme = true
+                Lith.settings.useHighContrastTheme = true
             }
         }
         else {

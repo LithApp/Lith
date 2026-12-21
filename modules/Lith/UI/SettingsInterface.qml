@@ -53,7 +53,7 @@ QQC2.ScrollView {
         Lith.settings.scrollbarsOverlayContents = scrollbarsOverlayContentsCheckbox.checked
         Lith.settings.forceLightTheme = colorSchemeRadioList.currentIndex === 1
         Lith.settings.forceDarkTheme = colorSchemeRadioList.currentIndex === 2
-        Lith.settings.useTrueBlackWithDarkTheme = useTrueBlackWithDarkThemeCheckbox.checked
+        Lith.settings.useHighContrastTheme = useHighContrastThemeCheckbox.checked
         Lith.settings.hotlistEnabled = hotlistEnabledCheckbox.checked
         Lith.settings.hotlistCompact = hotlistCompactCheckbox.checked
         Lith.settings.messageSpacing = messageSpacingSpinbox.value
@@ -108,7 +108,7 @@ QQC2.ScrollView {
         openLinksDirectlyInBrowserSwitch.checked = Lith.settings.openLinksDirectlyInBrowser
         scrollbarsOverlayContentsCheckbox.checked = Lith.settings.scrollbarsOverlayContents
         colorSchemeRadioList.currentIndex = Lith.settings.forceLightTheme ? 1 : Lith.settings.forceDarkTheme ? 2 : 0
-        useTrueBlackWithDarkThemeCheckbox.checked = Lith.settings.useTrueBlackWithDarkTheme
+        useHighContrastThemeCheckbox.checked = Lith.settings.useHighContrastTheme
         hotlistEnabledCheckbox.checked = Lith.settings.hotlistEnabled
         hotlistCompactCheckbox.checked = Lith.settings.hotlistCompact
         messageSpacingSpinbox.value = Lith.settings.messageSpacing
@@ -322,9 +322,9 @@ QQC2.ScrollView {
             }
 
             Fields.Boolean {
-                id: useTrueBlackWithDarkThemeCheckbox
-                summary: qsTr("Use black in dark theme")
-                checked: Lith.settings.useTrueBlackWithDarkTheme
+                id: useHighContrastThemeCheckbox
+                summary: qsTr("Use high-contrast dark theme")
+                checked: Lith.settings.useHighContrastTheme
             }
 
             ////////////////////////// INPUT BAR
