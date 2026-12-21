@@ -15,38 +15,49 @@ T.RadioButton {
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
-    spacing: 0
-    padding: 6
+    spacing: ControlProperties.controlSpacing
+    padding: 0
 
     background: Item {}
 
-    indicator: ButtonBackground {
-        id: backgroundRect
-        control: control
+    indicator: Item {
+        x: control.leftPadding
+        y: (control.height - height) / 2
+        implicitWidth: ControlProperties.indicatorSize
+        implicitHeight: ControlProperties.indicatorSize
 
-        implicitWidth: FontSizes.regular + 12
-        implicitHeight: implicitWidth
-        anchors.verticalCenter: parent.verticalCenter
-
-        radius: width / 2
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: parent.width / 3
-            height: width
+        ButtonBackground {
+            id: backgroundRect
+            control: control
+            anchors.fill: parent
             radius: width / 2
-            color: ColorUtils.mixColors(LithPalette.regular.windowText, LithPalette.regular.button, control.enabled ? 1.0 : 0.4)
-            visible: control.checked
+
+            Rectangle {
+                id: indicatorCircle
+                anchors.centerIn: parent
+                width: 8
+                height: 8
+                radius: width / 2
+                color: {
+                    void(ControlProperties.themeRevision)
+                    return control.enabled ? control.palette.highlightedText : ControlProperties.disabledText(control.palette)
+                }
+                opacity: control.checked ? 1.0 : 0.0
+                scale: opacity
+                Behavior on opacity { NumberAnimation { duration: ControlProperties.mediumAnimationDuration } }
+                Behavior on scale { NumberAnimation { duration: ControlProperties.toggleAnimationDuration; easing.type: Easing.OutCubic } }
+            }
         }
     }
 
     contentItem: Label {
+        id: label
         leftPadding: visible && control.indicator && !control.mirrored ? control.indicator.width + control.spacing : 0
         rightPadding: visible && control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
         visible: text.length > 0
         text: control.text
         font: control.font
-        color: ColorUtils.mixColors(LithPalette.regular.windowText, LithPalette.regular.window, enabled ? 1.0 : 0.3)
+        color: { void(ControlProperties.themeRevision); return enabled ? control.palette.windowText : ControlProperties.disabledText(control.palette) }
         verticalAlignment: Text.AlignVCenter
     }
 }

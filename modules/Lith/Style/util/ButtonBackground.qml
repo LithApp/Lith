@@ -15,41 +15,62 @@ Rectangle {
     property bool down: backgroundRect.control?.down || false
     property bool pressed: backgroundRect.control?.pressed || false
     property bool hovered: backgroundRect.control?.hovered || false
+    property bool checked: backgroundRect.control?.checked || false
+    property bool highlighted: backgroundRect.control?.highlighted || false
+    property bool visualFocus: backgroundRect.control?.visualFocus || false
 
-    readonly property real themeQuotient: WindowHelper.lightTheme ? 0.0 : WindowHelper.useBlack ? 0.5 : 0.5
+    readonly property var activePalette: backgroundRect.control ? backgroundRect.control.palette : backgroundRect.palette
+    readonly property int themeRev: ControlProperties.themeRevision
+    readonly property color baseFill: (checked || highlighted) ? activePalette.accent : activePalette.button
+    readonly property color baseBorder: {
+        void(themeRev)
+        if (checked || highlighted)
+            return (pressed || down)
+                   ? ColorUtils.mixColors(activePalette.accent, activePalette.windowText, 0.65)
+                   : ColorUtils.mixColors(activePalette.accent, activePalette.windowText, 0.85)
+        if (pressed || down)
+            return ControlProperties.buttonPressedBorder(activePalette)
+        if (hovered)
+            return ControlProperties.buttonHoverBorder(activePalette)
+        return ControlProperties.buttonBorder(activePalette)
+    }
 
-    color: "transparent"
+    color: {
+        void(themeRev)
+        if (!enabled)
+            return flat ? ColorUtils.setAlpha(ControlProperties.disabledButtonFill(activePalette), 0.0) : ControlProperties.disabledButtonFill(activePalette)
+        if (flat && !hovered && !pressed && !down && !checked && !highlighted)
+            return ColorUtils.setAlpha(baseFill, 0.0)
+        if (pressed || down)
+            return (checked || highlighted) ? ColorUtils.mixColors(activePalette.windowText, baseFill, ControlProperties.buttonPressedMix) : ControlProperties.buttonPressedFill(activePalette)
+        if (hovered)
+            return (checked || highlighted) ? ColorUtils.mixColors(activePalette.windowText, baseFill, ControlProperties.buttonHoverMix) : ControlProperties.buttonHoverFill(activePalette)
+        return baseFill
+    }
+    border.width: ControlProperties.borderWidth
+    border.color: {
+        void(themeRev)
+        if (!enabled)
+            return flat ? ColorUtils.setAlpha(ControlProperties.disabledButtonBorder(activePalette), 0.0) : ControlProperties.disabledButtonBorder(activePalette)
+        if (flat && !hovered && !pressed && !down && !checked && !highlighted)
+            return ColorUtils.setAlpha(baseBorder, 0.0)
+        return baseBorder
+    }
+
+    Behavior on color {
+        ColorAnimation { duration: ControlProperties.stateAnimationDuration }
+    }
+    Behavior on border.color {
+        ColorAnimation { duration: ControlProperties.stateAnimationDuration }
+    }
 
     Rectangle {
         anchors.fill: parent
-        color: {
-            if (control.checked && control.pressed)
-                return ColorUtils.mixColors(LithPalette.regular.button, "black", 0.2)
-            if (control.checked && control.hovered)
-                return ColorUtils.mixColors(LithPalette.regular.button, "black", 0.4)
-            if (control.checked)
-                return ColorUtils.mixColors(LithPalette.regular.button, "black", 0.3)
-            if (control.pressed)
-                return ColorUtils.mixColors(LithPalette.regular.button, "black", 0.5)
-            if (control.hovered)
-                return ColorUtils.mixColors(LithPalette.regular.button, "white", 0.9)
-            return LithPalette.regular.button
-        }
-        border.color: hovered ? ColorUtils.mixColors(LithPalette.regular.window, "white", 0.9)
-                              : flat ? "transparent"
-                                     : ColorUtils.mixColors(LithPalette.regular.window, LithPalette.regular.text, 0.9)
-        border.width: 0.5
-        radius: parent.radius
-        opacity: control.hovered || !flat ? 1 : 0
-        Behavior on color {
-            ColorAnimation {
-                duration: 100
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 100
-            }
-        }
+        anchors.margins: -ControlProperties.focusRingOffset
+        radius: backgroundRect.radius + ControlProperties.focusRingOffset
+        color: "transparent"
+        border.width: ControlProperties.focusRingWidth
+        border.color: backgroundRect.activePalette.accent
+        visible: backgroundRect.enabled && backgroundRect.visualFocus
     }
 }
