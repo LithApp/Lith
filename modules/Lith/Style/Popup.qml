@@ -8,7 +8,8 @@ T.Popup {
     background: Rectangle {
         implicitWidth: 200
         implicitHeight: 200
-        border.color: "#444"
+        color: control.palette.window
+        border.color: control.palette.light
     }
     contentItem: Column {}
 }
