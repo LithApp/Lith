@@ -31,6 +31,19 @@ ApplicationWindow {
     height: 800
     title: "Lith"
 
+    Binding {
+        target: window
+        property: "width"
+        value: Screen.width
+        when: Screen.name.startsWith("VNC-")
+    }
+    Binding {
+        target: window
+        property: "height"
+        value: Screen.height
+        when: Screen.name.startsWith("VNC-")
+    }
+
     flags: LithPlatform.ios ? (Qt.Window | Qt.FramelessWindowHint | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint) : Qt.Window
 
     background: Loader {
