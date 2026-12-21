@@ -8,6 +8,18 @@
 
 #include <cmath>
 
+namespace {
+const ColorTheme& highContrastLightTheme() {
+    static const ColorTheme theme = lightTheme->withHighContrast();
+    return theme;
+}
+
+const ColorTheme& highContrastDarkTheme() {
+    static const ColorTheme theme = blackTheme->withHighContrast();
+    return theme;
+}
+}  // namespace
+
 WindowHelper::WindowHelper()
     : QObject()
     , m_changeSchemeTimer(new QTimer(this)) {
@@ -42,6 +54,7 @@ void WindowHelper::prepareToChangeScheme() {
 }
 
 void WindowHelper::changeScheme() {
+    m_highContrast = Lith::settingsGet()->useHighContrastThemeGet();
     if (Lith::settingsGet()->forceDarkThemeGet()) {
         darkThemeSet(true);
     } else if (Lith::settingsGet()->forceLightThemeGet()) {
@@ -49,14 +62,9 @@ void WindowHelper::changeScheme() {
     } else {
         darkThemeSet(m_systemPrefersDarkStyle);
     }
-    emit darkThemeChanged();
-    if (m_darkTheme) {
-        useBlackSet(Lith::settingsGet()->useHighContrastThemeGet());
-    } else {
-        useBlackSet(false);
-    }
-
+    useBlackSet(m_darkTheme && m_highContrast);
     qApp->setPalette(currentTheme().palette());
+    emit darkThemeChanged();
 }
 
 void WindowHelper::handleWindowChange() {
@@ -71,20 +79,23 @@ void WindowHelper::handleWindowChange() {
 
 const ColorTheme& WindowHelper::currentTheme() const {
     if (m_darkTheme) {
-        if (m_useBlack) {
-            return *blackTheme;
+        if (m_highContrast) {
+            return highContrastDarkTheme();
         }
         return *darkTheme;
+    }
+    if (m_highContrast) {
+        return highContrastLightTheme();
     }
     return *lightTheme;
 }
 
 const ColorTheme& WindowHelper::inverseTheme() const {
     if (m_darkTheme) {
-        return *lightTheme;
+        return m_highContrast ? highContrastLightTheme() : *lightTheme;
     }
-    if (m_useBlack) {
-        return *blackTheme;
+    if (m_highContrast) {
+        return highContrastDarkTheme();
     }
     return *darkTheme;
 }

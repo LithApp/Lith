@@ -52,6 +52,7 @@ private:
     QPointer<QQuickWindow> m_window = nullptr;
     QTimer* m_changeSchemeTimer = nullptr;
     bool m_systemPrefersDarkStyle = false;
+    bool m_highContrast = false;
 };
 
 #endif  // WINDOWHELPER_H

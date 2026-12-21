@@ -1,5 +1,5 @@
 ## Unreleased
-- Renamed the dark theme's black option to "Use high-contrast dark theme". Existing preferences are migrated automatically; if both the old and new settings exist, the new value is retained.
+- High-contrast palettes are available for both light and dark themes. The former black-theme preference is migrated automatically; if both the old and new settings exist, the new value is retained.
 
 ### New features
 - Add FTP/FTPS file uploads with uploader settings and keychain password storage.
@@ -37,7 +37,7 @@
 - WeeChat handshake is enabled by default. Disable this if you're still on WeeChat 2.8 or older. 2.9 was released in 2020 so you're better off updating though.
 ### Bugfixes
 - Don't animate BusyIndicator when it's invisible
-  - Believe it or not, this changes CPU load on my box from about 8% to not detectable...
+  - Believe it or not, this changes  CPU load on my box from about 8% to not detectable...
 - Fix deadlock if notifications service is not registered [@chinese-soup]([#92](https://github.com/chinese-soup))
 - Fix self-signed certificate error ignoring, clean up socket signal connections [#92](https://github.com/LithApp/Lith/issues/92)
 - Fix crash coming from the network thread being deleted during shutdown
@@ -48,7 +48,7 @@
 - Avoid using `clip: true` to improve performance
 - Fix multiple memory leaks coming from HotList
 - Reset the reconnect timer after actually successfully connecting
-- Clear the input field first, then send a command to WeeChat, fixes a glitch on slow network
+- Clear the input field first, thensend a command to WeeChat, fixes a glitch on slow network
 - Add alt+up/down to default buffer switch shorcuts [#133](https://github.com/LithApp/Lith/issues/133)
   - macOS equivalent of this is Option+up/down, added because Option+left/right is a text editing shortcut
 - Add a timeout to color scheme switching to prevent doing it multiple times in a row

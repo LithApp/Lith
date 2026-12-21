@@ -21,6 +21,43 @@ QPalette ColorTheme::palette() const {
     auto mix = &ColorUtils::mixColors;
 
     const bool isLight = (m_group == LIGHT);
+    if (m_highContrast) {
+        const QColor foreground = isLight ? QColor("#101010") : QColor("#ffffff");
+        const QColor background = isLight ? QColor("#ffffff") : QColor("#080808");
+        const QColor base = isLight ? QColor("#ffffff") : QColor("#000000");
+        const QColor button = isLight ? QColor("#dedede") : QColor("#333333");
+        const QColor accent = isLight ? QColor("#712918") : QColor("#ffcc66");
+        const QColor onAccent = isLight ? QColor("#ffffff") : QColor("#101010");
+        const QColor disabledText = isLight ? QColor("#595959") : QColor("#b5b5b5");
+
+        QPalette palette;
+        palette.setColor(QPalette::WindowText, foreground);
+        palette.setColor(QPalette::Text, foreground);
+        palette.setColor(QPalette::ButtonText, foreground);
+        palette.setColor(QPalette::Window, background);
+        palette.setColor(QPalette::Base, base);
+        palette.setColor(QPalette::AlternateBase, button);
+        palette.setColor(QPalette::Button, button);
+        palette.setColor(QPalette::Light, isLight ? QColor("#ffffff") : QColor("#aaaaaa"));
+        palette.setColor(QPalette::Midlight, isLight ? QColor("#eeeeee") : QColor("#777777"));
+        palette.setColor(QPalette::Mid, isLight ? QColor("#767676") : QColor("#999999"));
+        palette.setColor(QPalette::Dark, isLight ? QColor("#595959") : QColor("#222222"));
+        palette.setColor(QPalette::Shadow, Qt::black);
+        palette.setColor(QPalette::Accent, accent);
+        palette.setColor(QPalette::Highlight, accent);
+        palette.setColor(QPalette::HighlightedText, onAccent);
+        palette.setColor(QPalette::BrightText, foreground);
+        palette.setColor(QPalette::ToolTipBase, background);
+        palette.setColor(QPalette::ToolTipText, foreground);
+        palette.setColor(QPalette::PlaceholderText, disabledText);
+        palette.setColor(QPalette::Link, accent);
+        palette.setColor(QPalette::LinkVisited, accent);
+        palette.setColor(QPalette::Disabled, QPalette::WindowText, disabledText);
+        palette.setColor(QPalette::Disabled, QPalette::Text, disabledText);
+        palette.setColor(QPalette::Disabled, QPalette::ButtonText, disabledText);
+        return palette;
+    }
+
     QColor windowText = isLight ? QColor(0x28, 0x20, 0x19) : QColor(0xf3, 0xe9, 0xdc);
     QColor base = isLight ? QColor(0xfc, 0xf8, 0xf2) : QColor(0x15, 0x11, 0x0d);
     QColor window = isLight ? QColor(0xe9, 0xe2, 0xd8) : QColor(0x20, 0x1c, 0x18);

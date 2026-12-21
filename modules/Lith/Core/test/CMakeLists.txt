@@ -20,4 +20,15 @@ if(NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_SYSTEM_NAME STREQUAL Emscripten)
     set_tests_properties(SettingsMigrationTest PROPERTIES TIMEOUT 90)
     target_link_libraries(SettingsMigrationTest PRIVATE Qt6::Gui Qt6::Qml Qt6::Test LithCore QCoro6::Coro)
     target_include_directories(SettingsMigrationTest PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+
+    add_executable(ThemePaletteTest ThemePaletteTest.cpp)
+    add_test(NAME ThemePaletteTest COMMAND ThemePaletteTest)
+    set_tests_properties(ThemePaletteTest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    target_link_libraries(ThemePaletteTest PRIVATE Qt6::Widgets Qt6::Quick Qt6::QuickControls2 Qt6::Test LithCore QCoro6::Coro)
+    target_include_directories(ThemePaletteTest PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+    target_compile_definitions(ThemePaletteTest PRIVATE
+        LITH_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+        LITH_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}"
+    )
+    add_dependencies(ThemePaletteTest LithCoreplugin LithStyleplugin LithUIplugin)
 endif()

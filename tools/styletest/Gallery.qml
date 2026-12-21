@@ -321,7 +321,7 @@ Item {
                 Button {
                     text: "Light"
                     checkable: true
-                    checked: Lith.settings.forceLightTheme && !Lith.settings.forceDarkTheme
+                    checked: Lith.settings.forceLightTheme && !Lith.settings.forceDarkTheme && !Lith.settings.useHighContrastTheme
                     onClicked: {
                         Lith.settings.forceLightTheme = true
                         Lith.settings.forceDarkTheme = false
@@ -331,42 +331,104 @@ Item {
                 Button {
                     text: "Dark"
                     checkable: true
-                    checked: Lith.settings.forceDarkTheme
+                    checked: Lith.settings.forceDarkTheme && !Lith.settings.useHighContrastTheme
                     onClicked: {
                         Lith.settings.forceLightTheme = false
                         Lith.settings.forceDarkTheme = true
+                        Lith.settings.useHighContrastTheme = false
+                    }
+                }
+                Button {
+                    text: "Light HC"
+                    checkable: true
+                    checked: Lith.settings.forceLightTheme && !Lith.settings.forceDarkTheme && Lith.settings.useHighContrastTheme
+                    onClicked: {
+                        Lith.settings.forceLightTheme = true
+                        Lith.settings.forceDarkTheme = false
+                        Lith.settings.useHighContrastTheme = true
+                    }
+                }
+                Button {
+                    text: "Dark HC"
+                    checkable: true
+                    checked: Lith.settings.forceDarkTheme && Lith.settings.useHighContrastTheme
+                    onClicked: {
+                        Lith.settings.forceLightTheme = false
+                        Lith.settings.forceDarkTheme = true
+                        Lith.settings.useHighContrastTheme = true
                     }
                 }
             }
         }
 
-        RowLayout {
+        ScrollView {
+            id: panes
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 0
+            clip: true
+            contentWidth: Math.max(availableWidth, 4 * 400 + 3)
+            contentHeight: availableHeight
+            ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
 
-            ControlPane {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                heading: "Light"
-                bgColor: lightThemePalette.window
-                fgColor: lightThemePalette.windowText
-                panePalette: lightThemePalette
-            }
+            RowLayout {
+                width: panes.contentWidth
+                height: panes.availableHeight
+                spacing: 0
 
-            Rectangle {
-                Layout.fillHeight: true
-                width: 1
-                color: LithPalette.regular.mid
-            }
+                ControlPane {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "Light"
+                    bgColor: lightThemePalette.window
+                    fgColor: lightThemePalette.windowText
+                    panePalette: lightThemePalette
+                }
 
-            ControlPane {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                heading: "Dark"
-                bgColor: darkThemePalette.window
-                fgColor: darkThemePalette.windowText
-                panePalette: darkThemePalette
+                Rectangle {
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 1
+                    color: LithPalette.regular.mid
+                }
+
+                ControlPane {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "High contrast Light"
+                    bgColor: highContrastLightThemePalette.window
+                    fgColor: highContrastLightThemePalette.windowText
+                    panePalette: highContrastLightThemePalette
+                }
+
+                Rectangle {
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 1
+                    color: LithPalette.regular.mid
+                }
+
+                ControlPane {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "Dark"
+                    bgColor: darkThemePalette.window
+                    fgColor: darkThemePalette.windowText
+                    panePalette: darkThemePalette
+                }
+
+                Rectangle {
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: 1
+                    color: LithPalette.regular.mid
+                }
+
+                ControlPane {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    heading: "High contrast Dark"
+                    bgColor: highContrastDarkThemePalette.window
+                    fgColor: highContrastDarkThemePalette.windowText
+                    panePalette: highContrastDarkThemePalette
+                }
             }
         }
     }

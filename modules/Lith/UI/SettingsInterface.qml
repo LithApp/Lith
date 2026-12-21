@@ -323,7 +323,7 @@ QQC2.ScrollView {
 
             Fields.Boolean {
                 id: useHighContrastThemeCheckbox
-                summary: qsTr("Use high-contrast dark theme")
+                summary: qsTr("Use high-contrast theme")
                 checked: Lith.settings.useHighContrastTheme
             }
 
