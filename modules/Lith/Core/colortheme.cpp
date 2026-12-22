@@ -26,7 +26,7 @@ QPalette ColorTheme::palette() const {
         const QColor background = isLight ? QColor("#ffffff") : QColor("#080808");
         const QColor base = isLight ? QColor("#ffffff") : QColor("#000000");
         const QColor button = isLight ? QColor("#dedede") : QColor("#333333");
-        const QColor accent = isLight ? QColor("#712918") : QColor("#ffcc66");
+        const QColor accent = isLight ? QColor("#712918") : QColor("#e07b62");
         const QColor onAccent = isLight ? QColor("#ffffff") : QColor("#101010");
         const QColor disabledText = isLight ? QColor("#595959") : QColor("#b5b5b5");
 
