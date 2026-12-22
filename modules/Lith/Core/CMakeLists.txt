@@ -51,11 +51,14 @@ set(LITH_CORE_SOURCES
 configure_file(cmakedefs.h.in ${CMAKE_CURRENT_BINARY_DIR}/defs/cmakedefs.h)
 
 if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    enable_language(OBJCXX)
     set(LITH_CORE_SOURCES
         ${LITH_CORE_SOURCES}
         iosclipboard.h iosclipboard.mm
         iosnotifications.h iosnotifications.mm
+        iosimagepicker.mm
     )
+    set_source_files_properties(iosimagepicker.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
 qt_add_qml_module(LithCore
@@ -85,6 +88,10 @@ target_link_libraries(LithCore PRIVATE
     Qt::Widgets
     Qt::Xml
 )
+if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set_target_properties(LithCore PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
+    target_link_libraries(LithCore PRIVATE "-framework PhotosUI" "-framework UIKit")
+endif()
 if (LITH_DEPENDENCY_ENABLE_KEYCHAIN)
     target_link_libraries(LithCore PRIVATE
         qt6keychain

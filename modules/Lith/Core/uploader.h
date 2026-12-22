@@ -86,6 +86,7 @@ public:
 
 
 public slots:
+    void pickImage();
     void upload(const QUrl& url);
     void uploadBinary(QImage data);
 signals:

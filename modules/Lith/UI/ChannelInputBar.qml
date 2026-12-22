@@ -122,7 +122,11 @@ Item {
             focusPolicy: Qt.NoFocus
             flat: true
             onClicked: {
-                fileDialog.open()
+                if (Qt.platform.os === "ios") {
+                    Uploader.pickImage()
+                } else {
+                    fileDialog.open()
+                }
             }
             ToolTip.text: "Upload a picture"
             ToolTip.visible: imageButton.hovered

@@ -262,6 +262,12 @@ void HttpUploadBackend::upload(const QByteArray& data, const QString& suffix) {
     });
 }
 
+#ifndef Q_OS_IOS
+void Uploader::pickImage() {
+    emit error(QStringLiteral("The native photo picker is only available on iOS"));
+}
+#endif
+
 Uploader::Uploader(QObject* parent)
     : QObject(parent) {
 }
