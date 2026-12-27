@@ -170,6 +170,15 @@ jobs:
       with:
         distribution: temurin
         java-version: '21'
+    - name: Cache Gradle dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper/dists
+          !~/.gradle/caches/modules-2/**/*.lock
+          !~/.gradle/caches/modules-2/gc.properties
+        key: ${{ runner.os }}-android-gradle-${{ env.QT_VERSION }}
     - name: Build the Android binary
       run: |
         export ANDROID_SDK=${ANDROID_SDK_ROOT}
